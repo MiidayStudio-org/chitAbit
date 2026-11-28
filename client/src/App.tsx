@@ -6,7 +6,8 @@ import { User, Message, LastMessage, ActiveChat, NavigationTab, FriendRequest, O
 import { CreateChannelModal } from './components/modals/CreateChannelModal';
 import { channelToChat } from './utils/chatUtils';
 import { ExplorerSidebar } from './components/vscode/ExplorerSidebar';
-import { EditorMessageFeed } from './components/vscode/EditorMessageFeed';
+import { EditorMessageFeed, WallpaperMode } from './components/vscode/EditorMessageFeed';
+import { DualIdentityAvatar } from './components/vscode/DualIdentityAvatar';
 import { EditorInputBar } from './components/vscode/EditorInputBar';
 import { CommandPalette } from './components/vscode/CommandPalette';
 import { SettingsEditor } from './components/vscode/SettingsEditor';
@@ -16,7 +17,21 @@ import { LoginModal } from './components/modals/LoginModal';
 import { DevBotComingSoon } from './components/vscode/DevBotComingSoon';
 import { InviteToast } from './components/vscode/InviteToast';
 import { UserProfileModal, ProfileModalUser } from './components/vscode/UserProfileModal';
-import { AlertCircle, Loader2, X, Hash, Pin, PanelRight, Menu, Sparkles, AtSign } from 'lucide-react';
+import {
+  AlertCircle,
+  Loader2,
+  X,
+  Hash,
+  Pin,
+  PanelRight,
+  Menu,
+  Search,
+  Cpu,
+  Code2,
+  File,
+  Link2,
+  Grid,
+} from 'lucide-react';
 import { applyTheme } from './utils/themeRegistry';
 import {
   playIncomingChime,
@@ -83,11 +98,18 @@ export const App: React.FC = () => {
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [channels, setChannels] = useState<Channel[]>([]);
   const [isCreateChannelOpen, setIsCreateChannelOpen] = useState(false);
-  const [, setLastMessages] = useState<Record<string, LastMessage>>({});
+  const [lastMessages, setLastMessages] = useState<Record<string, LastMessage>>({});
 
-  // Optional Right Drawer (DevBot / Thread) & Pinned Filter State (closed by default)
+  // Telegram-style Right Info Drawer, Search-in-chat, Wallpaper & Pinned Filter State
   const [isRightDrawerOpen, setIsRightDrawerOpen] = useState<boolean>(false);
   const [showPinnedOnly, setShowPinnedOnly] = useState<boolean>(false);
+  const [isChatSearchOpen, setIsChatSearchOpen] = useState<boolean>(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState<string>('');
+  const [wallpaperMode, setWallpaperMode] = useState<WallpaperMode>(() => {
+    const saved = localStorage.getItem('chitabit_wallpaper') as WallpaperMode | null;
+    return saved || 'dots';
+  });
+  const [infoDrawerTab, setInfoDrawerTab] = useState<'snippets' | 'files' | 'links'>('snippets');
 
   // Split Editor State
   const [splitTabId, setSplitTabId] = useState<string | null>(null);
@@ -1385,7 +1407,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* 1. LEFT SIDEBAR (240px, #0B0C10) */}
+      {/* 1. LEFT CONVERSATION SIDEBAR (280px, #090A0E) */}
       {isSidebarVisible && (
         <ExplorerSidebar
           currentUser={user}
@@ -1394,6 +1416,7 @@ export const App: React.FC = () => {
           onlineUsers={onlineUsers}
           activeChat={activeChat}
           unreadCounts={unreadCounts}
+          lastMessages={lastMessages}
           typingUserIds={typingUserIdsSet}
           channels={channels}
           typingChannelIds={typingChannelIdsSet}
@@ -1405,6 +1428,8 @@ export const App: React.FC = () => {
           onSelectChat={(chat) => {
             handleSelectChat(chat);
             setShowPinnedOnly(false);
+            setIsChatSearchOpen(false);
+            setChatSearchQuery('');
             if (window.innerWidth < 768) {
               setIsSidebarVisible(false);
             }
@@ -1417,8 +1442,8 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* 2. MAIN CHAT VIEWPORT (#090A0D) */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#090A0D] relative min-w-0">
+      {/* 2. CENTER CHAT STAGE (#050507) */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#050507] relative min-w-0">
         {/* Rate limit warning banner */}
         {rateLimitNotice && (
           <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-[#050507] font-semibold px-4 py-1.5 rounded-full shadow-xl flex items-center gap-2 text-xs animate-bounce">
@@ -1429,7 +1454,7 @@ export const App: React.FC = () => {
 
         {activeTab?.type === 'settings' ? (
           <>
-            <header className="h-14 px-5 border-b border-white/[0.07] flex items-center justify-between flex-shrink-0 bg-[#090A0D]">
+            <header className="h-14 px-5 bg-[#090A0E]/90 backdrop-blur-md border-b border-white/[0.07] flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -1441,13 +1466,13 @@ export const App: React.FC = () => {
                 </button>
                 <h1 className="text-[15px] font-semibold text-white">Settings</h1>
                 <span className="text-[12px] text-[#6B7280] hidden sm:inline">
-                  Workspace preferences, theme & profile
+                  Profile, appearance & preferences
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => handleSelectChat(generalChat)}
-                className="px-3 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.08] text-xs font-medium text-[#E5E7EB] cursor-pointer transition-colors"
+                className="px-3 py-1 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-[#E5E7EB] cursor-pointer transition-colors"
               >
                 Back to #general
               </button>
@@ -1467,8 +1492,8 @@ export const App: React.FC = () => {
           </>
         ) : activeChat ? (
           <div className="flex-1 flex flex-col h-full overflow-hidden">
-            {/* Minimal Top Channel Header (h-14 border-b border-white/[0.07]) */}
-            <header className="h-14 px-4 md:px-6 border-b border-white/[0.07] flex items-center justify-between gap-4 flex-shrink-0 bg-[#090A0D]">
+            {/* Telegram-Style Top Header */}
+            <header className="h-14 px-4 bg-[#090A0E]/90 backdrop-blur-md border-b border-white/[0.07] flex items-center justify-between gap-3 flex-shrink-0 z-10">
               <div className="flex items-center gap-3 min-w-0">
                 <button
                   type="button"
@@ -1479,50 +1504,97 @@ export const App: React.FC = () => {
                   <Menu className="w-4 h-4" />
                 </button>
 
-                <div className="flex items-center gap-2 min-w-0">
+                {/* Active Chat Avatar + Title + Live Subtitle (Click opens Info Drawer) */}
+                <button
+                  type="button"
+                  onClick={() => setIsRightDrawerOpen((prev) => !prev)}
+                  className="flex items-center gap-3 min-w-0 text-left group cursor-pointer"
+                  title="Click to toggle Chat Info Drawer"
+                >
                   {activeChat.id === 'devbot' ? (
-                    <Sparkles className="w-4 h-4 text-[#00F0FF] flex-shrink-0" />
+                    <div className="w-9 h-9 rounded-full bg-[#00F0FF]/10 border border-[#00F0FF]/30 flex items-center justify-center text-[#00F0FF] flex-shrink-0">
+                      <Cpu className="w-4 h-4" />
+                    </div>
                   ) : activeChat.type === 'channel' ? (
-                    <Hash className="w-4 h-4 text-[#00F0FF] flex-shrink-0" />
+                    <div className="w-9 h-9 rounded-full bg-[#111318] border border-white/10 flex items-center justify-center text-[#00F0FF] flex-shrink-0">
+                      <Hash className="w-4 h-4" />
+                    </div>
                   ) : (
-                    <AtSign className="w-4 h-4 text-[#10B981] flex-shrink-0" />
+                    <DualIdentityAvatar
+                      avatarUrl={activeChat.avatarUrl || null}
+                      fileIcon={activeChat.fileIcon || 'ts'}
+                      size={36}
+                      alt={activeChat.name}
+                    />
                   )}
-                  <h1 className="text-[15px] font-semibold text-white truncate">
-                    {activeChat.type === 'channel'
-                      ? activeChat.name
-                      : activeChat.displayName || activeChat.name}
-                  </h1>
-                </div>
 
-                <span className="hidden lg:inline-block h-3.5 w-px bg-white/10 flex-shrink-0" />
-
-                <p className="hidden lg:block text-[12.5px] text-[#6B7280] truncate">
-                  {activeChat.id === 'devbot'
-                    ? 'Autonomous AI pair programmer and code helper'
-                    : activeChat.description ||
-                      (activeChat.id === 'general'
-                        ? 'Team updates, quick questions, and daily builds'
-                        : activeChat.type === 'dm'
-                        ? `Direct message with @${activeChat.name}`
-                        : `Discussions in #${activeChat.name}`)}
-                </p>
+                  <div className="min-w-0">
+                    <div className="text-[14.5px] font-semibold text-white group-hover:text-[#00F0FF] transition-colors truncate">
+                      {activeChat.type === 'channel'
+                        ? `#${activeChat.name}`
+                        : activeChat.displayName || activeChat.name}
+                    </div>
+                    <div className="text-[11.5px] text-[#6B7280] truncate">
+                      {typingUsers.length > 0 ? (
+                        <span className="text-[#10B981]">
+                          @{typingUsers[0]} typing...
+                        </span>
+                      ) : activeChat.id === 'devbot' ? (
+                        <span className="text-[#10B981]">AI Assistant • Ready</span>
+                      ) : activeChat.type === 'channel' ? (
+                        <span>
+                          {Math.max(4, onlineUsers.length)} members • {Math.max(1, onlineUsers.length)} online
+                        </span>
+                      ) : (
+                        <span className={activeChat.status === 'Online' ? 'text-[#10B981]' : 'text-[#6B7280]'}>
+                          {activeChat.status || 'Offline'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
               </div>
 
-              {/* Right Controls: Member count pill, Pinned messages SVG, Optional DevBot/Thread Drawer toggle */}
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#111318] border border-white/[0.07] text-[11px] font-medium text-[#9CA3AF]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shadow-[0_0_6px_rgba(16,185,129,0.7)]" />
-                  <span>{Math.max(3, onlineUsers.length)} online</span>
-                </div>
+              {/* Right Controls: Search-in-chat, Wallpaper toggle, Pin toggle, Info Drawer */}
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsChatSearchOpen((prev) => !prev);
+                    if (isChatSearchOpen) setChatSearchQuery('');
+                  }}
+                  title="Search in chat"
+                  className={`p-2 rounded-xl transition-colors cursor-pointer ${
+                    isChatSearchOpen
+                      ? 'bg-[#00F0FF]/15 text-[#00F0FF]'
+                      : 'text-[#8B919E] hover:text-white hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next: WallpaperMode =
+                      wallpaperMode === 'dots' ? 'grid' : wallpaperMode === 'grid' ? 'void' : 'dots';
+                    setWallpaperMode(next);
+                    localStorage.setItem('chitabit_wallpaper', next);
+                  }}
+                  title={`Wallpaper: ${wallpaperMode} (click to cycle)`}
+                  className="p-2 rounded-xl text-[#8B919E] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                >
+                  <Grid className="w-4 h-4" />
+                </button>
 
                 <button
                   type="button"
                   onClick={() => setShowPinnedOnly((prev) => !prev)}
-                  title={showPinnedOnly ? 'Show all messages' : 'Show bookmarked / pinned messages'}
-                  className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                  title={showPinnedOnly ? 'Show all messages' : 'Show pinned / bookmarked messages'}
+                  className={`p-2 rounded-xl transition-colors cursor-pointer ${
                     showPinnedOnly
-                      ? 'bg-[#00F0FF]/15 border-[#00F0FF]/40 text-[#00F0FF]'
-                      : 'bg-transparent border-transparent text-[#8B919E] hover:text-white hover:bg-white/[0.05]'
+                      ? 'bg-amber-500/15 text-amber-400'
+                      : 'text-[#8B919E] hover:text-white hover:bg-white/[0.06]'
                   }`}
                 >
                   <Pin className="w-4 h-4" />
@@ -1531,11 +1603,11 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsRightDrawerOpen((prev) => !prev)}
-                  title="Toggle DevBot / Thread Drawer (Ctrl+J)"
-                  className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                  title="Toggle Info Drawer (Ctrl+J)"
+                  className={`p-2 rounded-xl transition-colors cursor-pointer ${
                     isRightDrawerOpen
-                      ? 'bg-[#16181F] border-white/10 text-white'
-                      : 'bg-transparent border-transparent text-[#8B919E] hover:text-white hover:bg-white/[0.05]'
+                      ? 'bg-[#161922] text-[#00F0FF]'
+                      : 'text-[#8B919E] hover:text-white hover:bg-white/[0.06]'
                   }`}
                 >
                   <PanelRight className="w-4 h-4" />
@@ -1543,7 +1615,48 @@ export const App: React.FC = () => {
               </div>
             </header>
 
-            {/* Chat Content + Optional Right Drawer */}
+            {/* Optional Search-in-chat Strip */}
+            {isChatSearchOpen && (
+              <div className="px-4 py-2 bg-[#090A0E] border-b border-white/[0.07] flex items-center gap-2 flex-shrink-0">
+                <Search className="w-3.5 h-3.5 text-[#6B7280]" />
+                <input
+                  type="text"
+                  value={chatSearchQuery}
+                  onChange={(e) => setChatSearchQuery(e.target.value)}
+                  placeholder="Filter messages in this chat..."
+                  autoFocus
+                  className="flex-1 bg-transparent text-xs text-white placeholder-[#6B7280] outline-none"
+                />
+                {chatSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setChatSearchQuery('')}
+                    className="text-[#6B7280] hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Pinned Message Strip below header when pinned filter is active */}
+            {showPinnedOnly && (
+              <div className="px-4 py-1.5 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between text-xs text-amber-300 flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <Pin className="w-3.5 h-3.5" />
+                  <span>Showing pinned & bookmarked messages</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPinnedOnly(false)}
+                  className="text-amber-300 hover:text-white underline cursor-pointer text-[11px]"
+                >
+                  Show all
+                </button>
+              </div>
+            )}
+
+            {/* Chat Feed + Unified Composer + Slide-over Right Info Drawer */}
             <div className="flex-1 flex overflow-hidden relative">
               <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
                 {activeChat.id === 'devbot' ? (
@@ -1552,19 +1665,25 @@ export const App: React.FC = () => {
                   <>
                     <EditorMessageFeed
                       activeChat={activeChat}
-                      messages={
-                        showPinnedOnly
-                          ? messages.filter((m) => {
-                              try {
-                                const saved = localStorage.getItem('chatabit_bookmarks');
-                                const set = saved ? new Set(JSON.parse(saved)) : new Set();
-                                return set.has(m.id);
-                              } catch {
-                                return false;
-                              }
-                            })
-                          : messages
-                      }
+                      messages={messages.filter((m) => {
+                        if (showPinnedOnly) {
+                          try {
+                            const saved = localStorage.getItem('chatabit_bookmarks');
+                            const set = saved ? new Set(JSON.parse(saved)) : new Set();
+                            if (!set.has(m.id)) return false;
+                          } catch {
+                            return false;
+                          }
+                        }
+                        if (chatSearchQuery.trim()) {
+                          const q = chatSearchQuery.toLowerCase();
+                          return (
+                            m.content.toLowerCase().includes(q) ||
+                            m.sender_username.toLowerCase().includes(q)
+                          );
+                        }
+                        return true;
+                      })}
                       currentUser={user}
                       typingUsers={typingUsers}
                       isBotTyping={isBotTyping && activeChat.id === 'devbot'}
@@ -1575,6 +1694,7 @@ export const App: React.FC = () => {
                       shareLiveTyping={user.shareLiveTyping !== false}
                       unreadCount={activeChat ? unreadCounts[activeChat.id] || 0 : 0}
                       highlightMessageId={highlightMessageId}
+                      wallpaperMode={wallpaperMode}
                       onEdit={(id, content) => setEditingMessage({ id, content })}
                       onDelete={handleDeleteMessage}
                       onToggleReaction={handleToggleReaction}
@@ -1586,7 +1706,7 @@ export const App: React.FC = () => {
                       onOpenUserProfile={handleOpenUserProfile}
                     />
 
-                    {/* Single Unified Smart Composer */}
+                    {/* Single Unified Telegram-Dev Composer */}
                     <EditorInputBar
                       onSendMessage={handleSendMessage}
                       onTyping={handleTyping}
@@ -1603,44 +1723,226 @@ export const App: React.FC = () => {
                 )}
               </div>
 
-              {/* Optional DevBot / Thread Right Drawer (closed by default) */}
+              {/* 3. SLIDE-OVER RIGHT INFO DRAWER (300px, hidden by default) */}
               {isRightDrawerOpen && (
-                <aside className="w-80 border-l border-white/[0.07] bg-[#0B0C10] flex flex-col h-full flex-shrink-0">
-                  <div className="h-12 px-4 border-b border-white/[0.07] flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                      <Sparkles className="w-3.5 h-3.5 text-[#00F0FF]" />
-                      <span>DevBot & Context</span>
-                    </div>
+                <aside className="w-[300px] border-l border-white/[0.07] bg-[#090A0E] flex flex-col h-full flex-shrink-0">
+                  <div className="h-14 px-4 border-b border-white/[0.07] flex items-center justify-between">
+                    <span className="text-[13.5px] font-semibold text-white">
+                      {activeChat.type === 'channel' ? 'Channel Info' : 'Chat Info'}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setIsRightDrawerOpen(false)}
-                      className="p-1 rounded-md text-[#6B7280] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#6B7280] hover:text-white hover:bg-white/[0.06] cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-                    <div className="p-3 rounded-xl bg-[#111318] border border-white/[0.07] space-y-2">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                        Quick Slash Commands
+
+                  <div className="flex-1 overflow-y-auto p-4 space-y-5">
+                    {/* Header Identity Card */}
+                    <div className="flex flex-col items-center text-center p-4 rounded-2xl bg-[#111318] border border-white/[0.07]">
+                      {activeChat.id === 'devbot' ? (
+                        <div className="w-14 h-14 rounded-full bg-[#00F0FF]/10 border border-[#00F0FF]/30 flex items-center justify-center text-[#00F0FF] mb-2.5">
+                          <Cpu className="w-6 h-6" />
+                        </div>
+                      ) : activeChat.type === 'channel' ? (
+                        <div className="w-14 h-14 rounded-full bg-[#161922] border border-white/10 flex items-center justify-center text-[#00F0FF] mb-2.5">
+                          <Hash className="w-6 h-6" />
+                        </div>
+                      ) : (
+                        <div className="mb-2.5">
+                          <DualIdentityAvatar
+                            avatarUrl={activeChat.avatarUrl || null}
+                            fileIcon={activeChat.fileIcon || 'ts'}
+                            size={56}
+                            alt={activeChat.name}
+                          />
+                        </div>
+                      )}
+                      <div className="text-[15px] font-semibold text-white">
+                        {activeChat.type === 'channel'
+                          ? `#${activeChat.name}`
+                          : activeChat.displayName || activeChat.name}
                       </div>
-                      <div className="space-y-1.5 text-[#9CA3AF] font-mono text-[11px]">
-                        <div><span className="text-[#00F0FF]">/ask</span> &lt;question&gt; — Ask DevBot AI</div>
-                        <div><span className="text-[#00F0FF]">/code</span> &lt;lang&gt; — Insert code snippet</div>
-                        <div><span className="text-[#00F0FF]">/json</span> &lt;payload&gt; — Format JSON</div>
+                      <p className="text-[12px] text-[#8B919E] mt-1 leading-relaxed">
+                        {activeChat.description ||
+                          (activeChat.type === 'dm'
+                            ? activeChat.bio || `Direct message with @${activeChat.name}`
+                            : 'Developer channel in chitAbit')}
+                      </p>
+                    </div>
+
+                    {/* Members List */}
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-2 px-1">
+                        Members ({friends.length + 1})
+                      </div>
+                      <div className="space-y-1">
+                        {/* Current user */}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleOpenUserProfile({
+                              id: user.id,
+                              username: user.username,
+                              displayName: user.displayName,
+                              avatarUrl: user.avatarUrl,
+                              fileIcon: user.fileIcon,
+                              status: user.status,
+                              bio: user.bio,
+                            })
+                          }
+                          className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.04] text-left cursor-pointer"
+                        >
+                          <DualIdentityAvatar
+                            avatarUrl={user.avatarUrl}
+                            fileIcon={user.fileIcon || 'ts'}
+                            size={28}
+                            alt={user.username}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs font-medium text-white truncate">
+                              @{user.username} (you)
+                            </div>
+                          </div>
+                          <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                        </button>
+
+                        {/* Friends */}
+                        {friends.map((f) => {
+                          const isOnline = onlineUsers.some((ou) => ou.id === f.id) || f.status === 'Online';
+                          return (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() =>
+                                handleOpenUserProfile({
+                                  id: f.id,
+                                  username: f.username,
+                                  displayName: f.displayName,
+                                  avatarUrl: f.avatarUrl,
+                                  fileIcon: f.fileIcon,
+                                  status: isOnline ? 'Online' : 'Offline',
+                                  bio: f.bio,
+                                })
+                              }
+                              className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.04] text-left cursor-pointer"
+                            >
+                              <DualIdentityAvatar
+                                avatarUrl={f.avatarUrl}
+                                fileIcon={f.fileIcon || 'ts'}
+                                size={28}
+                                alt={f.username}
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="text-xs font-medium text-[#E5E7EB] truncate">
+                                  @{f.username}
+                                </div>
+                              </div>
+                              <span
+                                className={`w-2 h-2 rounded-full ${
+                                  isOnline ? 'bg-[#10B981]' : 'bg-[#525866]'
+                                }`}
+                              />
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-[#111318] border border-white/[0.07] space-y-2">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                        Channel Info
+                    {/* Tabbed Shared Media: Code Snippets, Files, Links */}
+                    <div>
+                      <div className="flex items-center gap-1 bg-[#12141B] p-1 rounded-xl border border-white/[0.06] mb-2.5">
+                        {(
+                          [
+                            { id: 'snippets', label: 'Code', icon: <Code2 className="w-3 h-3" /> },
+                            { id: 'files', label: 'Files', icon: <File className="w-3 h-3" /> },
+                            { id: 'links', label: 'Links', icon: <Link2 className="w-3 h-3" /> },
+                          ] as const
+                        ).map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setInfoDrawerTab(t.id)}
+                            className={`flex-1 flex items-center justify-center gap-1 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                              infoDrawerTab === t.id
+                                ? 'bg-[#1C202B] text-white'
+                                : 'text-[#6B7280] hover:text-white'
+                            }`}
+                          >
+                            {t.icon}
+                            <span>{t.label}</span>
+                          </button>
+                        ))}
                       </div>
-                      <div className="text-[#E5E7EB] font-medium">
-                        {activeChat.displayName || activeChat.name}
+
+                      <div className="space-y-1.5 text-xs">
+                        {infoDrawerTab === 'snippets' && (() => {
+                          const snippets = messages.filter((m) => m.content.includes('```'));
+                          return snippets.length === 0 ? (
+                            <div className="text-[#6B7280] text-center py-4">No code snippets shared yet</div>
+                          ) : (
+                            snippets.slice(-6).reverse().map((m) => (
+                              <div
+                                key={`snip-${m.id}`}
+                                onClick={() => setHighlightMessageId(m.id)}
+                                className="p-2.5 rounded-xl bg-[#111318] border border-white/[0.06] hover:border-[#00F0FF]/40 cursor-pointer"
+                              >
+                                <div className="text-[11px] text-[#00F0FF] font-mono mb-0.5">
+                                  @{m.sender_username}
+                                </div>
+                                <div className="text-[#9CA3AF] truncate font-mono text-[11px]">
+                                  {m.content.replace(/```[\w]*\n?/g, '').slice(0, 60)}
+                                </div>
+                              </div>
+                            ))
+                          );
+                        })()}
+
+                        {infoDrawerTab === 'files' && (() => {
+                          const files = messages.filter((m) => Boolean(m.attachment_url));
+                          return files.length === 0 ? (
+                            <div className="text-[#6B7280] text-center py-4">No files shared yet</div>
+                          ) : (
+                            files.slice(-6).reverse().map((m) => (
+                              <div
+                                key={`file-${m.id}`}
+                                onClick={() => setHighlightMessageId(m.id)}
+                                className="p-2.5 rounded-xl bg-[#111318] border border-white/[0.06] hover:border-[#00F0FF]/40 flex items-center gap-2 cursor-pointer"
+                              >
+                                <File className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                                <span className="truncate text-[#E5E7EB]">
+                                  {m.attachment_name || 'Attachment'}
+                                </span>
+                              </div>
+                            ))
+                          );
+                        })()}
+
+                        {infoDrawerTab === 'links' && (() => {
+                          const links = messages.filter((m) => /https?:\/\/[^\s]+/i.test(m.content));
+                          return links.length === 0 ? (
+                            <div className="text-[#6B7280] text-center py-4">No links shared yet</div>
+                          ) : (
+                            links.slice(-6).reverse().map((m) => {
+                              const match = m.content.match(/https?:\/\/[^\s<>"'`)]+/i);
+                              const href = match ? match[0] : '';
+                              return (
+                                <a
+                                  key={`link-${m.id}`}
+                                  href={href}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="block p-2.5 rounded-xl bg-[#111318] border border-white/[0.06] hover:border-[#00F0FF]/40 truncate text-[#38BDF8]"
+                                >
+                                  {href}
+                                </a>
+                              );
+                            })
+                          );
+                        })()}
                       </div>
-                      <p className="text-[#8B919E] leading-relaxed">
-                        {activeChat.description || 'Real-time developer workspace powered by chitAbit.'}
-                      </p>
                     </div>
                   </div>
                 </aside>
@@ -1648,13 +1950,13 @@ export const App: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-[#090A0D]">
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-[#050507]">
             <h2 className="text-lg font-semibold text-white mb-2">Welcome to chitAbit</h2>
             <p className="text-sm text-[#6B7280] mb-4">Select a channel or direct message from the sidebar.</p>
             <button
               type="button"
               onClick={() => handleSelectChat(generalChat)}
-              className="px-4 py-2 rounded-lg bg-[#00F0FF] text-[#050507] text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#10B981] text-[#050507] text-xs font-semibold cursor-pointer"
             >
               Open #general
             </button>

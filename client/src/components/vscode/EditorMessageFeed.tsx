@@ -10,12 +10,15 @@ import {
 } from '../../utils/chatUtils';
 import {
   ThumbsUp,
+  Bug,
+  Code2,
   Reply,
   Edit2,
   Trash2,
   Download,
   File,
   Check,
+  CheckCheck,
   Sparkles,
   Bookmark,
   Copy,
@@ -24,6 +27,8 @@ import {
   ExternalLink,
   MessageSquare,
 } from 'lucide-react';
+
+export type WallpaperMode = 'dots' | 'grid' | 'void';
 
 export interface EditorMessageFeedProps {
   activeChat: ActiveChat | null;
@@ -38,6 +43,7 @@ export interface EditorMessageFeedProps {
   shareLiveTyping?: boolean;
   unreadCount?: number;
   highlightMessageId?: string | null;
+  wallpaperMode?: WallpaperMode;
   onEdit: (messageId: string, currentContent: string) => void;
   onDelete: (messageId: string) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
@@ -85,37 +91,42 @@ const LinkPreviewCard: React.FC<{ url: string }> = ({ url }) => {
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="mt-2 mb-1 max-w-lg flex flex-col sm:flex-row gap-3 p-3 rounded-xl bg-[#111318] border border-white/[0.07] hover:border-[#00F0FF]/40 transition-colors group text-left no-underline block"
+      className="mt-2 mb-1 max-w-md flex flex-col sm:flex-row gap-2.5 p-2.5 rounded-xl bg-[#090A0E]/80 border border-white/10 hover:border-[#00F0FF]/40 transition-colors group text-left no-underline block"
     >
       {preview.image && (
         <img
           src={preview.image}
           alt={preview.title || 'preview'}
-          className="w-full sm:w-28 h-20 object-cover rounded-lg flex-shrink-0 border border-white/10"
+          className="w-full sm:w-24 h-16 object-cover rounded-lg flex-shrink-0 border border-white/10"
         />
       )}
-      <div className="min-w-0 flex-1 flex flex-col justify-between">
-        <div>
-          {preview.siteName && (
-            <div className="text-[10px] text-[#00F0FF] font-semibold uppercase tracking-wider mb-0.5 flex items-center gap-1">
-              <span>{preview.siteName}</span>
-              <ExternalLink className="w-2.5 h-2.5 opacity-70" />
-            </div>
-          )}
-          {preview.title && (
-            <div className="text-xs font-semibold text-[#E5E7EB] group-hover:text-white line-clamp-1">
-              {preview.title}
-            </div>
-          )}
-          {preview.description && (
-            <div className="text-[11px] text-[#8B919E] line-clamp-2 mt-0.5 leading-snug">
-              {preview.description}
-            </div>
-          )}
-        </div>
+      <div className="min-w-0 flex-1">
+        {preview.siteName && (
+          <div className="text-[10px] text-[#00F0FF] font-semibold uppercase tracking-wider mb-0.5 flex items-center gap-1">
+            <span>{preview.siteName}</span>
+            <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+          </div>
+        )}
+        {preview.title && (
+          <div className="text-xs font-semibold text-[#E5E7EB] group-hover:text-white line-clamp-1">
+            {preview.title}
+          </div>
+        )}
+        {preview.description && (
+          <div className="text-[11px] text-[#8B919E] line-clamp-2 mt-0.5 leading-snug">
+            {preview.description}
+          </div>
+        )}
       </div>
     </a>
   );
+};
+
+const REACTION_ICON_MAP: Record<string, React.ReactNode> = {
+  check: <Check className="w-3 h-3" />,
+  upvote: <ThumbsUp className="w-3 h-3" />,
+  bug: <Bug className="w-3 h-3" />,
+  code: <Code2 className="w-3 h-3" />,
 };
 
 export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
@@ -131,6 +142,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
   shareLiveTyping = true,
   unreadCount = 0,
   highlightMessageId = null,
+  wallpaperMode = 'dots',
   onEdit,
   onDelete,
   onToggleReaction,
@@ -242,12 +254,26 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
     }
   };
 
+  const wallpaperStyle: React.CSSProperties =
+    wallpaperMode === 'dots'
+      ? {
+          backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+        }
+      : wallpaperMode === 'grid'
+      ? {
+          backgroundImage:
+            'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+        }
+      : {};
+
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#090A0D]">
+    <div className="flex-1 flex overflow-hidden bg-[#050507]" style={wallpaperStyle}>
       <div
         ref={feedScrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-0.5 select-text text-[14px]"
+        className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-1.5 select-text text-[14px]"
       >
         {hasMoreOlderMessages && (
           <div className="flex justify-center py-2 mb-2">
@@ -259,7 +285,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                 setTimeout(() => setIsLoadingOlder(false), 800);
               }}
               disabled={isLoadingOlder}
-              className="px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] font-medium text-[#8B919E] hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-3.5 py-1 rounded-full bg-[#111318] hover:bg-[#161922] border border-white/[0.08] text-[11px] font-medium text-[#8B919E] hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               {isLoadingOlder && <Loader2 className="w-3 h-3 animate-spin" />}
               <span>{isLoadingOlder ? 'Loading earlier messages...' : 'Load earlier messages'}</span>
@@ -269,14 +295,14 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
 
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center py-20 select-none">
-            <div className="w-11 h-11 rounded-2xl bg-[#111318] border border-white/[0.08] flex items-center justify-center mb-3 text-[#00F0FF]">
+            <div className="w-12 h-12 rounded-2xl bg-[#111318] border border-white/[0.08] flex items-center justify-center mb-3 text-[#00F0FF] shadow-lg">
               <MessageSquare className="w-5 h-5" />
             </div>
             <h3 className="text-[15px] font-semibold text-white mb-1">
               {activeChat?.type === 'channel' ? `#${activeChat.name}` : activeChat?.displayName || activeChat?.name}
             </h3>
             <p className="text-[13px] text-[#6B7280] max-w-sm">
-              {activeChat?.description || 'This is the beginning of your conversation. Send a message or share a code snippet below.'}
+              {activeChat?.description || 'No messages yet. Start the conversation below.'}
             </p>
           </div>
         )}
@@ -287,8 +313,8 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
           const prevLabel = prevMsg ? getDateDividerLabel(prevMsg.created_at) : null;
           const showDateDivider = currLabel !== prevLabel;
 
-          // Group consecutive messages from the same sender within 5 minutes on the same date
-          const isGrouped =
+          const isMe = msg.sender_id === currentUser?.id;
+          const isSameSenderAsPrev =
             Boolean(prevMsg) &&
             !showDateDivider &&
             prevMsg!.sender_id === msg.sender_id &&
@@ -296,11 +322,9 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
             !prevMsg!.deleted_at &&
             msg.created_at - prevMsg!.created_at < 5 * 60 * 1000;
 
-          const isMe = msg.sender_id === currentUser?.id;
           const isHovered = hoveredId === msg.id;
           const isHighlighted = highlightMessageId === msg.id;
           const isBookmarked = bookmarkedIds.has(msg.id);
-
           const isDeleted = Boolean(msg.deleted_at);
           const firstUrl = !isDeleted ? extractFirstUrl(msg.content) : null;
           const msgLang = msg.message_language || msg.sender_message_language || 'typescript';
@@ -318,133 +342,211 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
 
           return (
             <React.Fragment key={msg.id}>
-              {/* Clean Date Divider */}
+              {/* Date Divider */}
               {showDateDivider && (
-                <div className="flex items-center gap-3 my-5 select-none">
-                  <div className="flex-1 h-px bg-white/[0.06]" />
-                  <span className="text-[11px] font-medium text-[#6B7280] px-2.5 py-0.5 rounded-full bg-[#111318] border border-white/[0.06]">
+                <div className="flex justify-center my-4 select-none">
+                  <span className="text-[11px] font-medium text-[#8B919E] px-3 py-0.5 rounded-full bg-[#111318]/90 border border-white/[0.07] backdrop-blur-sm">
                     {currLabel}
                   </span>
-                  <div className="flex-1 h-px bg-white/[0.06]" />
                 </div>
               )}
 
-              {/* New Unread Messages Banner */}
+              {/* Unread Banner */}
               {idx === firstUnreadIdx && unreadCount > 0 && (
                 <div className="flex items-center gap-3 my-3 select-none">
-                  <div className="flex-1 h-px bg-[#00F0FF]/40" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#00F0FF] px-2.5 py-0.5 rounded-full bg-[#00F0FF]/10 border border-[#00F0FF]/25">
-                    {unreadCount} New Message{unreadCount > 1 ? 's' : ''}
+                  <div className="flex-1 h-px bg-[#10B981]/40" />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#10B981] px-2.5 py-0.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/25">
+                    {unreadCount} Unread
                   </span>
-                  <div className="flex-1 h-px bg-[#00F0FF]/40" />
+                  <div className="flex-1 h-px bg-[#10B981]/40" />
                 </div>
               )}
 
+              {/* Bilateral Message Row */}
               <div
                 id={`msg-${msg.id}`}
                 onMouseEnter={() => setHoveredId(msg.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className={`group relative flex items-start gap-3 px-3 rounded-xl transition-colors duration-150 ${
-                  isGrouped ? 'py-0.5' : 'pt-2.5 pb-1 mt-1'
-                } ${
-                  isHighlighted
-                    ? 'bg-[#00F0FF]/10 ring-1 ring-[#00F0FF]/30'
-                    : isBookmarked
-                    ? 'bg-amber-500/[0.05] border-l-2 border-amber-400/60'
-                    : 'hover:bg-white/[0.025]'
-                }`}
+                className={`group relative flex items-end gap-2.5 ${
+                  isMe ? 'justify-end' : 'justify-start'
+                } ${isSameSenderAsPrev ? 'mt-0.5' : 'mt-3'}`}
               >
-                {/* Left Column: Avatar (if first in group) or subtle hover timestamp (if grouped) */}
-                {!isGrouped ? (
-                  <div
-                    className="mt-0.5 flex-shrink-0 cursor-pointer"
-                    onClick={() => openProfileForMsg(msg, isMe)}
-                    title={`View @${msg.sender_username}'s profile`}
-                  >
-                    <DualIdentityAvatar
-                      avatarUrl={isMe ? (currentUser?.avatarUrl || null) : (msg.sender_avatar_url || null)}
-                      fileIcon={isMe ? (currentUser?.fileIcon || msg.sender_file_icon || 'ts') : (msg.sender_file_icon || 'ts')}
-                      isBot={msg.sender_is_bot}
-                      size={32}
-                      alt={msg.sender_username}
-                    />
-                  </div>
-                ) : (
-                  <div className="w-8 flex-shrink-0 flex items-center justify-end pr-0.5 select-none">
-                    <span className="text-[10px] text-[#525866] opacity-0 group-hover:opacity-100 transition-opacity font-mono">
-                      {formatTime(msg.created_at).replace(/ (AM|PM)/, '')}
-                    </span>
+                {/* Incoming Avatar (Left side, shown on first/non-grouped or bottom of group) */}
+                {!isMe && (
+                  <div className="w-8 flex-shrink-0 flex items-end justify-center">
+                    {!isSameSenderAsPrev ? (
+                      <div
+                        className="cursor-pointer"
+                        onClick={() => openProfileForMsg(msg, false)}
+                        title={`View @${msg.sender_username}'s profile`}
+                      >
+                        <DualIdentityAvatar
+                          avatarUrl={msg.sender_avatar_url || null}
+                          fileIcon={msg.sender_file_icon || 'ts'}
+                          isBot={msg.sender_is_bot}
+                          size={32}
+                          alt={msg.sender_username}
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-8" />
+                    )}
                   </div>
                 )}
 
-                {/* Main Content Column */}
-                <div className="flex-1 min-w-0">
-                  {!isGrouped && (
-                    <div className="flex items-center gap-2 mb-0.5 select-none">
+                {/* Message Bubble */}
+                <div
+                  className={`relative max-w-[82%] sm:max-w-[70%] px-3.5 py-2.5 shadow-md transition-all ${
+                    isMe
+                      ? 'bg-[#0F1E22] border border-[#00F0FF]/20 rounded-2xl rounded-tr-sm text-white'
+                      : 'bg-[#111318] border border-white/[0.07] rounded-2xl rounded-tl-sm text-[#E5E7EB]'
+                  } ${
+                    isHighlighted ? 'ring-2 ring-[#00F0FF]/60' : ''
+                  } ${
+                    isBookmarked ? 'border-amber-400/50' : ''
+                  }`}
+                >
+                  {/* Floating Action Pill on Hover */}
+                  {!isDeleted && isHovered && (
+                    <div
+                      className={`absolute -top-8 ${
+                        isMe ? 'right-0' : 'left-0'
+                      } flex items-center gap-0.5 bg-[#161922] border border-white/10 shadow-2xl rounded-xl p-1 z-20`}
+                    >
                       <button
                         type="button"
-                        onClick={() => openProfileForMsg(msg, isMe)}
-                        className={`text-[13px] font-semibold cursor-pointer hover:underline ${
-                          msg.sender_is_bot
-                            ? 'text-[#00F0FF]'
-                            : isMe
-                            ? 'text-white'
-                            : 'text-[#E5E7EB]'
-                        }`}
+                        title="Check / Resolved"
+                        onClick={() => onToggleReaction(msg.id, 'check')}
+                        className="p-1.5 rounded-lg text-[#8B919E] hover:text-[#10B981] hover:bg-white/[0.06] cursor-pointer"
                       >
-                        {msg.sender_display_name || msg.sender_username}
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Upvote"
+                        onClick={() => onToggleReaction(msg.id, 'upvote')}
+                        className="p-1.5 rounded-lg text-[#8B919E] hover:text-[#00F0FF] hover:bg-white/[0.06] cursor-pointer"
+                      >
+                        <ThumbsUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Flag Bug"
+                        onClick={() => onToggleReaction(msg.id, 'bug')}
+                        className="p-1.5 rounded-lg text-[#8B919E] hover:text-amber-400 hover:bg-white/[0.06] cursor-pointer"
+                      >
+                        <Bug className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Clean Code"
+                        onClick={() => onToggleReaction(msg.id, 'code')}
+                        className="p-1.5 rounded-lg text-[#8B919E] hover:text-[#00F0FF] hover:bg-white/[0.06] cursor-pointer"
+                      >
+                        <Code2 className="w-3.5 h-3.5" />
                       </button>
 
-                      {msg.sender_is_bot && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#00F0FF]/15 text-[#00F0FF] flex items-center gap-1 font-mono font-medium">
-                          <Sparkles className="w-2.5 h-2.5" />
-                          AI
-                        </span>
-                      )}
+                      <span className="w-px h-3.5 bg-white/10 mx-0.5" />
 
-                      <span className="text-[11px] text-[#6B7280] font-normal">
-                        {formatTime(msg.created_at)}
-                      </span>
-
-                      {msg.edited_at && !isDeleted && (
-                        <span className="text-[10px] text-[#6B7280] italic">(edited)</span>
-                      )}
-
-                      {/* Optimistic Delivery Indicators */}
-                      {msg.status === 'pending' && (
-                        <span className="text-[11px] text-[#6B7280] flex items-center gap-1">
-                          <Loader2 className="w-3 h-3 animate-spin text-[#00F0FF]" />
-                          <span>Sending...</span>
-                        </span>
-                      )}
-
-                      {msg.status === 'failed' && (
+                      {onReply && (
                         <button
                           type="button"
-                          onClick={() => onRetryMessage?.(msg)}
-                          className="text-[11px] text-red-400 hover:text-red-300 flex items-center gap-1 font-medium underline cursor-pointer"
+                          title="Reply"
+                          onClick={() => onReply(msg)}
+                          className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
                         >
-                          <AlertCircle className="w-3 h-3" />
-                          <span>Failed · Retry</span>
+                          <Reply className="w-3.5 h-3.5" />
                         </button>
+                      )}
+                      <button
+                        type="button"
+                        title="Copy"
+                        onClick={() => handleCopyMessage(msg.id, actualBody)}
+                        className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                      >
+                        {copiedId === msg.id ? (
+                          <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        title={isBookmarked ? 'Unpin / Unbookmark' : 'Pin / Bookmark'}
+                        onClick={() => toggleBookmark(msg.id)}
+                        className={`p-1.5 rounded-lg hover:bg-white/[0.06] cursor-pointer ${
+                          isBookmarked ? 'text-amber-400' : 'text-[#8B919E] hover:text-amber-400'
+                        }`}
+                      >
+                        <Bookmark className="w-3.5 h-3.5" />
+                      </button>
+                      {onAskBot && !msg.sender_is_bot && (
+                        <button
+                          type="button"
+                          title="Ask DevBot"
+                          onClick={() => onAskBot(msg.content)}
+                          className="p-1.5 rounded-lg text-[#8B919E] hover:text-[#00F0FF] hover:bg-white/[0.06] cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {isMe && (
+                        <>
+                          <button
+                            type="button"
+                            title="Edit"
+                            onClick={() => onEdit(msg.id, msg.content)}
+                            className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Delete"
+                            onClick={() => onDelete(msg.id)}
+                            className="p-1.5 rounded-lg text-[#8B919E] hover:text-red-400 hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
                       )}
                     </div>
                   )}
 
-                  {/* Reply Quote */}
+                  {/* Colored @username Header on Incoming Bubbles */}
+                  {!isMe && !isSameSenderAsPrev && (
+                    <div className="flex items-center gap-1.5 mb-1 select-none">
+                      <button
+                        type="button"
+                        onClick={() => openProfileForMsg(msg, false)}
+                        className={`text-[12px] font-semibold hover:underline cursor-pointer ${
+                          msg.sender_is_bot ? 'text-[#00F0FF]' : 'text-[#38BDF8]'
+                        }`}
+                      >
+                        @{msg.sender_username}
+                      </button>
+                      {msg.sender_is_bot && (
+                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#00F0FF]/15 text-[#00F0FF] font-mono uppercase">
+                          AI
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Telegram-Style Quoted Reply Bar Inside Bubble */}
                   {replyQuote && (
-                    <div className="mb-1.5 pl-2.5 border-l-2 border-[#00F0FF]/40 text-xs text-[#8B919E] truncate">
+                    <div className="mb-1.5 pl-2.5 py-1 pr-2 rounded-lg bg-black/25 border-l-2 border-[#00F0FF] text-[12px] text-[#9CA3AF] truncate">
                       {replyQuote}
                     </div>
                   )}
 
-                  {/* Message Body */}
+                  {/* Message Body / Developer Code Bubble */}
                   {isDeleted ? (
-                    <div className="italic text-[#525866] text-[13px] select-none">
+                    <div className="italic text-[#6B7280] text-[13px] select-none">
                       Message deleted
                     </div>
                   ) : (
-                    <div className="text-[#E5E7EB] leading-relaxed break-words">
+                    <div className="leading-relaxed break-words">
                       <HighlightedMessageBody
                         rawContent={actualBody}
                         messageLanguage={msgLang}
@@ -471,7 +573,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                           <img
                             src={resolveUploadUrl(msg.attachment_url)}
                             alt={msg.attachment_name || 'attachment'}
-                            className="max-w-sm max-h-64 rounded-xl border border-white/10 hover:border-[#00F0FF]/50 transition-colors object-cover"
+                            className="max-w-xs sm:max-w-sm max-h-60 rounded-xl border border-white/10 object-cover"
                           />
                         </a>
                       ) : (
@@ -480,19 +582,19 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                           download={msg.attachment_name || 'file'}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#111318] border border-white/10 hover:border-[#00F0FF]/40 text-xs text-[#E5E7EB] transition-colors"
+                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/30 border border-white/10 hover:border-[#00F0FF]/40 text-xs text-[#E5E7EB]"
                         >
-                          <File className="w-4 h-4 text-[#00F0FF]" />
-                          <span className="font-medium">{msg.attachment_name || 'Attachment'}</span>
-                          <Download className="w-3.5 h-3.5 text-[#6B7280] ml-1" />
+                          <File className="w-3.5 h-3.5 text-[#00F0FF]" />
+                          <span className="truncate max-w-[180px]">{msg.attachment_name || 'File'}</span>
+                          <Download className="w-3.5 h-3.5 text-[#6B7280]" />
                         </a>
                       )}
                     </div>
                   )}
 
-                  {/* Reactions (Zero Emojis — Clean Monochrome/Accent SVG Pills) */}
+                  {/* Reactions (SVG Pills, Zero Emojis) */}
                   {!isDeleted && msg.reactions && msg.reactions.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    <div className="flex flex-wrap gap-1 mt-1.5">
                       {msg.reactions.map((r) => {
                         const iReacted = currentUser ? r.users.includes(currentUser.id) : false;
                         return (
@@ -500,114 +602,53 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                             key={r.emoji}
                             type="button"
                             onClick={() => onToggleReaction(msg.id, r.emoji)}
-                            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                            className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
                               iReacted
                                 ? 'bg-[#00F0FF]/15 border-[#00F0FF]/40 text-[#00F0FF]'
-                                : 'bg-[#111318] border-white/[0.08] text-[#8B919E] hover:text-white hover:border-white/20'
+                                : 'bg-black/25 border-white/10 text-[#9CA3AF] hover:text-white'
                             }`}
                           >
-                            {r.emoji === 'check' ? (
-                              <Check className="w-3 h-3" />
-                            ) : (
-                              <ThumbsUp className="w-3 h-3" />
-                            )}
+                            {REACTION_ICON_MAP[r.emoji] || <Check className="w-3 h-3" />}
                             <span className="font-mono">{r.count}</span>
                           </button>
                         );
                       })}
                     </div>
                   )}
-                </div>
 
-                {/* Minimal Floating Action Pill on Hover (Zero Emojis) */}
-                {!isDeleted && isHovered && (
-                  <div className="absolute right-3 -top-3.5 flex items-center gap-0.5 bg-[#16181F] border border-white/10 shadow-2xl rounded-lg p-1 z-10">
-                    <button
-                      type="button"
-                      title="Upvote"
-                      onClick={() => onToggleReaction(msg.id, 'upvote')}
-                      className="p-1.5 rounded-md text-[#8B919E] hover:text-[#00F0FF] hover:bg-white/[0.06] cursor-pointer transition-colors"
-                    >
-                      <ThumbsUp className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      title="Mark Resolved / Check"
-                      onClick={() => onToggleReaction(msg.id, 'check')}
-                      className="p-1.5 rounded-md text-[#8B919E] hover:text-[#10B981] hover:bg-white/[0.06] cursor-pointer transition-colors"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-
-                    {onReply && (
-                      <button
-                        type="button"
-                        title="Reply"
-                        onClick={() => onReply(msg)}
-                        className="p-1.5 rounded-md text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
-                      >
-                        <Reply className="w-3.5 h-3.5" />
-                      </button>
+                  {/* Bottom-Right Timestamp + Single/Double Read-Receipt Ticks */}
+                  <div className="mt-1 flex items-center justify-end gap-1.5 select-none">
+                    {msg.edited_at && !isDeleted && (
+                      <span className="text-[10px] text-[#6B7280] italic">edited</span>
                     )}
 
-                    <button
-                      type="button"
-                      title="Copy message"
-                      onClick={() => handleCopyMessage(msg.id, actualBody)}
-                      className="p-1.5 rounded-md text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
-                    >
-                      {copiedId === msg.id ? (
-                        <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      title={isBookmarked ? 'Remove bookmark' : 'Bookmark message'}
-                      onClick={() => toggleBookmark(msg.id)}
-                      className={`p-1.5 rounded-md hover:bg-white/[0.06] cursor-pointer transition-colors ${
-                        isBookmarked ? 'text-amber-400' : 'text-[#8B919E] hover:text-amber-400'
-                      }`}
-                    >
-                      <Bookmark className="w-3.5 h-3.5" />
-                    </button>
-
-                    {onAskBot && !msg.sender_is_bot && (
+                    {msg.status === 'failed' ? (
                       <button
                         type="button"
-                        title="Ask DevBot about this"
-                        onClick={() => onAskBot(msg.content)}
-                        className="p-1.5 rounded-md text-[#8B919E] hover:text-[#00F0FF] hover:bg-white/[0.06] cursor-pointer transition-colors"
+                        onClick={() => onRetryMessage?.(msg)}
+                        className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-1 font-medium underline cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <AlertCircle className="w-3 h-3" />
+                        <span>Failed · Retry</span>
                       </button>
-                    )}
-
-                    {isMe && (
+                    ) : (
                       <>
-                        <button
-                          type="button"
-                          title="Edit message"
-                          onClick={() => onEdit(msg.id, msg.content)}
-                          className="p-1.5 rounded-md text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer transition-colors"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Delete message"
-                          onClick={() => onDelete(msg.id)}
-                          className="p-1.5 rounded-md text-[#8B919E] hover:text-red-400 hover:bg-white/[0.06] cursor-pointer transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <span className="text-[10px] text-[#6B7280] font-mono">
+                          {formatTime(msg.created_at)}
+                        </span>
+                        {isMe && !isDeleted && (
+                          <span className="text-[#10B981]">
+                            {msg.status === 'pending' ? (
+                              <Check className="w-3 h-3 text-[#6B7280]" />
+                            ) : (
+                              <CheckCheck className="w-3.5 h-3.5 text-[#10B981]" />
+                            )}
+                          </span>
+                        )}
                       </>
                     )}
                   </div>
-                )}
+                </div>
               </div>
             </React.Fragment>
           );
@@ -615,32 +656,20 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
 
         {/* Live Typing Drafts */}
         {visibleDrafts.map((draft) => (
-          <div key={`draft-${draft.senderId}`} className="flex items-start gap-3 px-3 pt-2 pb-1 opacity-75">
-            <div className="mt-0.5 flex-shrink-0">
+          <div key={`draft-${draft.senderId}`} className="flex items-end gap-2.5 justify-start mt-2 opacity-80">
+            <div className="w-8 flex-shrink-0">
               <DualIdentityAvatar
                 fileIcon={draft.senderFileIcon || 'ts'}
                 size={32}
                 alt={draft.senderUsername}
               />
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className="text-[13px] font-semibold text-[#E5E7EB]">
-                  {draft.senderUsername}
-                </span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#00F0FF]/10 text-[#00F0FF] font-mono">
-                  typing...
-                </span>
+            <div className="max-w-[70%] px-3.5 py-2 rounded-2xl rounded-tl-sm bg-[#111318] border border-white/[0.07]">
+              <div className="text-[11px] font-semibold text-[#38BDF8] mb-0.5">
+                @{draft.senderUsername} · typing...
               </div>
-              <div className="text-[13px] text-[#8B919E] italic">
-                <HighlightedMessageBody
-                  rawContent={draft.text || '...'}
-                  messageLanguage={draft.messageLanguage || 'typescript'}
-                  theme={colorTheme}
-                  highlightAllMessages={highlightAllMessages}
-                  isDraft={true}
-                  isLightMode={isLightMode}
-                />
+              <div className="text-[13px] text-[#9CA3AF] italic">
+                {draft.text || '...'}
               </div>
             </div>
           </div>
@@ -648,12 +677,12 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
 
         {/* Typing Indicator */}
         {(nonDraftTypingUsers.length > 0 || isBotTyping || overflowDraftCount > 0) && (
-          <div className="flex items-center gap-2 px-4 py-2 text-xs text-[#6B7280]">
+          <div className="flex items-center gap-2 px-11 py-1.5 text-xs text-[#10B981]">
             <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
             <span>
               {isBotTyping
-                ? 'DevBot AI is generating a response...'
-                : `${nonDraftTypingUsers.join(', ')}${overflowDraftCount > 0 ? ` +${overflowDraftCount} more` : ''} typing...`}
+                ? 'DevBot is thinking...'
+                : `${nonDraftTypingUsers.join(', ')}${overflowDraftCount > 0 ? ` +${overflowDraftCount}` : ''} typing...`}
             </span>
           </div>
         )}

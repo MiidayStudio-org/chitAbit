@@ -275,16 +275,16 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
   const canSend = Boolean((text.trim() || pendingAttachment) && !pendingAttachment?.isUploading);
 
   return (
-    <div className="p-4 bg-[#090A0D] flex-shrink-0 relative">
+    <div className="p-3 bg-[#090A0E] border-t border-white/[0.07] flex-shrink-0 relative">
       {/* Slash Command Hints Popover */}
       {showCommands && (
-        <div className="absolute bottom-full left-4 right-4 mb-2 bg-[#111318] border border-white/10 rounded-xl shadow-2xl overflow-hidden z-20 max-w-md">
-          <div className="px-3 py-1.5 border-b border-white/[0.07] text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] flex items-center gap-1.5">
+        <div className="absolute bottom-full left-3 right-3 mb-2 bg-[#111318] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-20 max-w-md">
+          <div className="px-3.5 py-2 border-b border-white/[0.07] text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] flex items-center gap-1.5">
             <Terminal className="w-3 h-3 text-[#00F0FF]" />
-            <span>Commands</span>
+            <span>Slash Commands</span>
           </div>
-          <div className="p-1 space-y-0.5">
-            {COMMAND_HINTS.filter((c) => c.cmd.startsWith(text.trim())).map((c) => (
+          <div className="p-1.5 space-y-0.5">
+            {COMMAND_HINTS.filter((c) => c.cmd.startsWith(text.trim() || '/')).map((c) => (
               <button
                 key={c.cmd}
                 type="button"
@@ -293,7 +293,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                   setShowCommands(false);
                   textareaRef.current?.focus();
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-white/[0.06] flex items-center justify-between text-xs cursor-pointer transition-colors"
+                className="w-full px-3 py-1.5 rounded-xl text-left hover:bg-white/[0.06] flex items-center justify-between text-xs cursor-pointer transition-colors"
               >
                 <span className="text-[#00F0FF] font-mono font-semibold">{c.cmd}</span>
                 <span className="text-[#8B919E] text-[11px]">{c.desc}</span>
@@ -305,7 +305,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
 
       {/* Upload Error Banner */}
       {uploadError && (
-        <div className="mb-2 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center justify-between">
+        <div className="mb-2 px-3 py-1.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center justify-between">
           <span>{uploadError}</span>
           <button
             type="button"
@@ -319,11 +319,12 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
 
       {/* Replying Context Strip */}
       {replyingTo && (
-        <div className="mb-2 px-3 py-1.5 rounded-lg bg-[#111318] border border-white/[0.08] flex items-center justify-between text-xs">
+        <div className="mb-2 px-3.5 py-2 rounded-xl bg-[#12141B] border border-white/[0.08] border-l-2 border-l-[#00F0FF] flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 truncate text-[#8B919E]">
             <Reply className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
             <span className="truncate">
-              Replying to <span className="text-white font-medium">@{replyingTo.sender_username}</span>
+              Replying to <span className="text-white font-semibold">@{replyingTo.sender_username}</span>
+              <span className="ml-2 text-[#6B7280]">{replyingTo.content.slice(0, 48)}</span>
             </span>
           </div>
           <button
@@ -338,7 +339,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
 
       {/* Pending Attachment Preview */}
       {pendingAttachment && (
-        <div className="mb-2 px-3 py-2 rounded-xl bg-[#111318] border border-white/10 flex items-center justify-between text-xs">
+        <div className="mb-2 px-3.5 py-2 rounded-xl bg-[#12141B] border border-white/10 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2.5 truncate">
             {pendingAttachment.isUploading ? (
               <Loader2 className="w-4 h-4 animate-spin text-[#00F0FF]" />
@@ -360,77 +361,77 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
         </div>
       )}
 
-      {/* Single Rounded-XL Dark Glass Input */}
-      <div className="rounded-xl bg-[#111318] border border-white/10 focus-within:border-[#00F0FF]/50 transition-colors shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
+      {/* Single Rounded-2xl Telegram-Dev Input */}
+      <div className="flex items-end gap-2 px-2.5 py-2 rounded-2xl bg-[#12141B] border border-white/10 focus-within:border-[#00F0FF]/50 transition-colors">
+        {/* Left SVG Buttons: Attach File, Insert Code Block (</>), Slash Command (/) */}
+        <div className="flex items-center gap-0.5 pb-0.5 flex-shrink-0">
+          <input
+            ref={fileInputRef}
+            type="file"
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Attach File"
+            className="p-2 rounded-xl text-[#8B919E] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+          >
+            <Paperclip className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={insertSnippet}
+            title="Insert Code Block (</>)"
+            className="p-2 rounded-xl text-[#8B919E] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+          >
+            <Code2 className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (showCommands) {
+                setShowCommands(false);
+              } else {
+                setShowCommands(true);
+                if (!text.startsWith('/')) setText('/');
+                textareaRef.current?.focus();
+              }
+            }}
+            title="Slash Commands & @DevBot (/)"
+            className="p-2 rounded-xl text-[#8B919E] hover:text-[#00F0FF] hover:bg-[#00F0FF]/10 transition-colors cursor-pointer"
+          >
+            <Terminal className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Auto-expanding Textarea */}
         <textarea
           ref={textareaRef}
           rows={1}
           value={text}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
-          placeholder={`Message ${displayTarget} or type / for code block, snippet, or @DevBot...`}
-          className="w-full bg-transparent text-[#E5E7EB] placeholder-[#6B7280] text-[13.5px] px-4 pt-3 pb-2 outline-none resize-none leading-relaxed max-h-40 font-sans"
+          placeholder={`Message ${displayTarget} or type / for code, @DevBot...`}
+          className="flex-1 bg-transparent text-[#E5E7EB] placeholder-[#6B7280] text-[13.5px] py-1.5 px-1 outline-none resize-none leading-relaxed max-h-36 font-sans"
         />
 
-        {/* Bottom Action Toolbar inside Composer */}
-        <div className="px-3 pb-2.5 pt-1 flex items-center justify-between">
-          {/* Left Toolbar: Attach File, Code Snippet (</>), Ask DevBot */}
-          <div className="flex items-center gap-1">
-            <input
-              ref={fileInputRef}
-              type="file"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="Attach File"
-              className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-            >
-              <Paperclip className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={insertSnippet}
-              title="Insert Code Snippet"
-              className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-            >
-              <Code2 className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={insertAskBot}
-              title="Ask DevBot AI"
-              className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[#8B919E] hover:text-[#00F0FF] hover:bg-[#00F0FF]/10 transition-colors cursor-pointer text-[11px] font-medium"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Ask DevBot</span>
-            </button>
-          </div>
-
-          {/* Right Action: Clean Send Button */}
-          <div className="flex items-center gap-2.5">
-            <span className="hidden md:inline text-[11px] text-[#525866] select-none">
-              {appSettings['chat.sendOnEnter'] ? 'Enter to send' : 'Ctrl+Enter to send'}
-            </span>
-            <button
-              type="button"
-              onClick={handleSend}
-              disabled={!canSend}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                canSend
-                  ? 'bg-[#00F0FF] text-[#050507] hover:bg-[#33F3FF] cursor-pointer shadow-[0_0_12px_rgba(0,240,255,0.25)]'
-                  : 'bg-white/[0.05] text-[#525866] cursor-not-allowed'
-              }`}
-            >
-              <span>Send</span>
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+        {/* Circular #10B981 / #00F0FF Paper-Plane Send Button */}
+        <button
+          type="button"
+          onClick={handleSend}
+          disabled={!canSend}
+          title={appSettings['chat.sendOnEnter'] ? 'Send (Enter)' : 'Send (Ctrl+Enter)'}
+          className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
+            canSend
+              ? 'bg-gradient-to-tr from-[#10B981] to-[#00F0FF] text-[#050507] hover:brightness-110 cursor-pointer shadow-[0_0_16px_rgba(16,185,129,0.35)]'
+              : 'bg-white/[0.06] text-[#525866] cursor-not-allowed'
+          }`}
+        >
+          <Send className="w-4 h-4 -ml-0.5" />
+        </button>
       </div>
     </div>
   );
