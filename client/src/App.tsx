@@ -5,25 +5,18 @@ import { socketEnabled, useSocket } from './context/SocketContext';
 import { User, Message, LastMessage, ActiveChat, NavigationTab, FriendRequest, OpenTab, LiveDraft, Channel } from './types';
 import { CreateChannelModal } from './components/modals/CreateChannelModal';
 import { channelToChat } from './utils/chatUtils';
-import { ActivityBar } from './components/vscode/ActivityBar';
 import { ExplorerSidebar } from './components/vscode/ExplorerSidebar';
-import { SearchSidebar } from './components/vscode/SearchSidebar';
-import { EditorTabsBar } from './components/vscode/EditorTabsBar';
-import { BreadcrumbBar } from './components/vscode/BreadcrumbBar';
 import { EditorMessageFeed } from './components/vscode/EditorMessageFeed';
 import { EditorInputBar } from './components/vscode/EditorInputBar';
-import { StatusBar } from './components/vscode/StatusBar';
 import { CommandPalette } from './components/vscode/CommandPalette';
 import { SettingsEditor } from './components/vscode/SettingsEditor';
 import { AddFriendDialog } from './components/vscode/AddFriendDialog';
 import { EditMessageModal } from './components/chat/EditMessageModal';
 import { LoginModal } from './components/modals/LoginModal';
-import { BottomPanel } from './components/vscode/BottomPanel';
 import { DevBotComingSoon } from './components/vscode/DevBotComingSoon';
 import { InviteToast } from './components/vscode/InviteToast';
 import { UserProfileModal, ProfileModalUser } from './components/vscode/UserProfileModal';
-import { FileIcon } from './utils/fileIcons';
-import { AlertCircle, Loader2, X, Terminal } from 'lucide-react';
+import { AlertCircle, Loader2, X, Hash, Pin, PanelRight, Menu, Sparkles, AtSign } from 'lucide-react';
 import { applyTheme } from './utils/themeRegistry';
 import {
   playIncomingChime,
@@ -92,8 +85,9 @@ export const App: React.FC = () => {
   const [isCreateChannelOpen, setIsCreateChannelOpen] = useState(false);
   const [, setLastMessages] = useState<Record<string, LastMessage>>({});
 
-  // Bottom Panel & Terminal State
-  const [isBottomPanelOpen, setIsBottomPanelOpen] = useState<boolean>(true);
+  // Optional Right Drawer (DevBot / Thread) & Pinned Filter State (closed by default)
+  const [isRightDrawerOpen, setIsRightDrawerOpen] = useState<boolean>(false);
+  const [showPinnedOnly, setShowPinnedOnly] = useState<boolean>(false);
 
   // Split Editor State
   const [splitTabId, setSplitTabId] = useState<string | null>(null);
@@ -505,18 +499,17 @@ export const App: React.FC = () => {
         return;
       }
 
-      // 1b. Search: Ctrl+Shift+F
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+      // 1b. Search: Ctrl+Shift+F or Ctrl+K
+      if ((e.ctrlKey || e.metaKey) && ((e.shiftKey && e.key.toLowerCase() === 'f') || e.key.toLowerCase() === 'k')) {
         e.preventDefault();
-        setNavTab('search');
-        setIsSidebarVisible(true);
+        setIsCommandPaletteOpen(true);
         return;
       }
 
-      // 2. Toggle Bottom Terminal & Channels Panel: Ctrl+` or Ctrl+~ or Ctrl+J
-      if ((e.ctrlKey || e.metaKey) && (e.key === '`' || e.key === '~' || e.key.toLowerCase() === 'j')) {
+      // 2. Toggle Optional Right Drawer (DevBot / Thread): Ctrl+J
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault();
-        setIsBottomPanelOpen((prev) => !prev);
+        setIsRightDrawerOpen((prev) => !prev);
         return;
       }
 
@@ -1383,370 +1376,293 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--bg)] text-[var(--text)] font-sans antialiased select-none">
-      {/* 1. Main Workbench (Activity Bar + Sidebar + Editor Main) */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* Activity Bar (48px narrow left icon rail) */}
-        <ActivityBar
-          activeTab={navTab}
-          onSelectTab={(tab) => {
-            if (tab === 'settings') {
-              handleOpenSettingsTab();
-            } else {
-              setNavTab(tab);
-              setIsSidebarVisible(true);
+    <div className="flex h-screen w-screen overflow-hidden bg-[#090A0D] text-[#E5E7EB] font-sans antialiased select-none">
+      {/* Mobile backdrop for drawer sidebar */}
+      {isSidebarVisible && (
+        <div
+          className="md:hidden fixed inset-0 bg-black/60 z-20 backdrop-blur-xs"
+          onClick={() => setIsSidebarVisible(false)}
+        />
+      )}
+
+      {/* 1. LEFT SIDEBAR (240px, #0B0C10) */}
+      {isSidebarVisible && (
+        <ExplorerSidebar
+          currentUser={user}
+          friends={friends}
+          friendRequests={friendRequests}
+          onlineUsers={onlineUsers}
+          activeChat={activeChat}
+          unreadCounts={unreadCounts}
+          typingUserIds={typingUserIdsSet}
+          channels={channels}
+          typingChannelIds={typingChannelIdsSet}
+          isBotTyping={isBotTyping}
+          isConnected={Boolean(socket?.connected) || !socketEnabled}
+          isSettingsOpen={activeTab?.type === 'settings'}
+          onCreateChannel={() => setIsCreateChannelOpen(true)}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onSelectChat={(chat) => {
+            handleSelectChat(chat);
+            setShowPinnedOnly(false);
+            if (window.innerWidth < 768) {
+              setIsSidebarVisible(false);
             }
           }}
-          currentUser={user}
-          unreadCount={totalUnreads}
-          friendRequestsCount={friendRequests.length}
-          onOpenSettingsTab={handleOpenSettingsTab}
-          onOpenProfile={() => user && handleOpenUserProfile(user)}
+          onOpenAddFriend={() => setIsAddFriendOpen(true)}
+          onRespondFriendRequest={handleRespondFriendRequest}
+          onRemoveFriend={handleRemoveFriend}
+          onOpenUserProfile={handleOpenUserProfile}
+          onOpenSettings={handleOpenSettingsTab}
         />
+      )}
 
-        {/* Mobile backdrop for drawer sidebar */}
-        {isSidebarVisible && (
-          <div
-            className="md:hidden fixed inset-0 left-12 bg-black/60 z-20 backdrop-blur-xs"
-            onClick={() => setIsSidebarVisible(false)}
-          />
+      {/* 2. MAIN CHAT VIEWPORT (#090A0D) */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#090A0D] relative min-w-0">
+        {/* Rate limit warning banner */}
+        {rateLimitNotice && (
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-[#050507] font-semibold px-4 py-1.5 rounded-full shadow-xl flex items-center gap-2 text-xs animate-bounce">
+            <AlertCircle className="w-4 h-4" />
+            <span>{rateLimitNotice}</span>
+          </div>
         )}
 
-        {/* Primary Side Bar (Search or Main/Friends Explorer) */}
-        {isSidebarVisible && navTab === 'search' && (
-          <SearchSidebar
-            channels={channels}
-            friends={friends}
-            onJumpToMessage={(chat, msgId) => {
-              handleJumpToMessage(chat, msgId);
-              if (window.innerWidth < 768) {
-                setIsSidebarVisible(false);
-              }
-            }}
-            onClose={() => setIsSidebarVisible(false)}
-          />
-        )}
-        {isSidebarVisible && navTab !== 'search' && (
-          <ExplorerSidebar
-            activeTab={navTab}
-            currentUser={user}
-            friends={friends}
-            friendRequests={friendRequests}
-            onlineUsers={onlineUsers}
-            activeChat={activeChat}
-            unreadCounts={unreadCounts}
-            typingUserIds={typingUserIdsSet}
-            channels={channels}
-            typingChannelIds={typingChannelIdsSet}
-            onCreateChannel={() => setIsCreateChannelOpen(true)}
-            isBotTyping={isBotTyping}
-            onSelectChat={(chat) => {
-              handleSelectChat(chat);
-              if (window.innerWidth < 768) {
-                setIsSidebarVisible(false);
-              }
-            }}
-            onOpenAddFriend={() => setIsAddFriendOpen(true)}
-            onRespondFriendRequest={handleRespondFriendRequest}
-            onRemoveFriend={handleRemoveFriend}
-            onOpenUserProfile={handleOpenUserProfile}
-          />
-        )}
+        {activeTab?.type === 'settings' ? (
+          <>
+            <header className="h-14 px-5 border-b border-white/[0.07] flex items-center justify-between flex-shrink-0 bg-[#090A0D]">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsSidebarVisible((prev) => !prev)}
+                  className="md:hidden p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                  title="Toggle Sidebar"
+                >
+                  <Menu className="w-4 h-4" />
+                </button>
+                <h1 className="text-[15px] font-semibold text-white">Settings</h1>
+                <span className="text-[12px] text-[#6B7280] hidden sm:inline">
+                  Workspace preferences, theme & profile
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectChat(generalChat)}
+                className="px-3 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.08] text-xs font-medium text-[#E5E7EB] cursor-pointer transition-colors"
+              >
+                Back to #general
+              </button>
+            </header>
 
-        {/* Editor Main Canvas */}
-        <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--bg)] relative min-w-0">
-          {/* Rate limit warning banner */}
-          {rateLimitNotice && (
-            <div className="absolute top-12 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-slate-950 font-semibold px-4 py-1.5 rounded shadow-xl flex items-center gap-2 text-xs font-mono animate-bounce">
-              <AlertCircle className="w-4 h-4" />
-              <span>{rateLimitNotice}</span>
-            </div>
-          )}
+            <SettingsEditor
+              currentUser={user}
+              channels={channels}
+              onUpdateProfile={updateProfile}
+              currentColorTheme={colorTheme}
+              onSelectTheme={handleSelectTheme}
+              customAccentColor={customAccentColor}
+              onSetCustomAccent={handleSetCustomAccent}
+              onLogout={logout}
+              onOpenProfile={handleOpenUserProfile}
+            />
+          </>
+        ) : activeChat ? (
+          <div className="flex-1 flex flex-col h-full overflow-hidden">
+            {/* Minimal Top Channel Header (h-14 border-b border-white/[0.07]) */}
+            <header className="h-14 px-4 md:px-6 border-b border-white/[0.07] flex items-center justify-between gap-4 flex-shrink-0 bg-[#090A0D]">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setIsSidebarVisible((prev) => !prev)}
+                  className="md:hidden p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                  title="Toggle Sidebar"
+                >
+                  <Menu className="w-4 h-4" />
+                </button>
 
-          {/* Editor Tabs Bar */}
-          <EditorTabsBar
-            tabs={openTabs}
-            activeTabId={activeTabId}
-            unreadCounts={unreadCounts}
-            onSelectTab={(id) => setActiveTabId(id)}
-            onCloseTab={handleCloseTab}
-            onToggleSplit={handleToggleSplit}
-            isSplitOpen={Boolean(splitTabId)}
-            onToggleBottomPanel={() => setIsBottomPanelOpen((prev) => !prev)}
-            isBottomPanelOpen={isBottomPanelOpen}
-            onToggleSidebar={() => setIsSidebarVisible((prev) => !prev)}
-          />
-
-          {/* Active Tab View */}
-          <div className="flex-1 flex flex-col h-full overflow-hidden relative">
-            {activeTab?.type === 'settings' ? (
-              <SettingsEditor
-                currentUser={user}
-                channels={channels}
-                onUpdateProfile={updateProfile}
-                currentColorTheme={colorTheme}
-                onSelectTheme={handleSelectTheme}
-                customAccentColor={customAccentColor}
-                onSetCustomAccent={handleSetCustomAccent}
-                onLogout={logout}
-                onOpenProfile={handleOpenUserProfile}
-              />
-            ) : activeChat ? (
-              <div className="flex-1 flex overflow-hidden relative">
-                {/* Primary Left Editor Group */}
-                <div className={`flex-1 flex flex-col h-full overflow-hidden ${splitChat ? 'border-r border-[var(--border)]' : ''}`}>
-                  <BreadcrumbBar
-                    activeChat={activeChat}
-                    channels={channels}
-                    friends={friends}
-                    onSelectChat={handleSelectChat}
-                  />
+                <div className="flex items-center gap-2 min-w-0">
                   {activeChat.id === 'devbot' ? (
-                    <DevBotComingSoon
-                      onBackToGeneral={() =>
-                        handleSelectChat(generalChat)
-                      }
-                    />
+                    <Sparkles className="w-4 h-4 text-[#00F0FF] flex-shrink-0" />
+                  ) : activeChat.type === 'channel' ? (
+                    <Hash className="w-4 h-4 text-[#00F0FF] flex-shrink-0" />
                   ) : (
-                    <>
-                      <EditorMessageFeed
-                        activeChat={activeChat}
-                        messages={messages}
-                        currentUser={user}
-                        typingUsers={typingUsers}
-                        isBotTyping={isBotTyping && activeChat.id === 'devbot'}
-                        isLightMode={isLightMode}
-                        colorTheme={colorTheme}
-                        highlightAllMessages={user.highlightAllMessages !== false}
-                        liveDrafts={liveDrafts}
-                        shareLiveTyping={user.shareLiveTyping !== false}
-                        unreadCount={activeChat ? unreadCounts[activeChat.id] || 0 : 0}
-                        highlightMessageId={highlightMessageId}
-                        onEdit={(id, content) => setEditingMessage({ id, content })}
-                        onDelete={handleDeleteMessage}
-                        onToggleReaction={handleToggleReaction}
-                        onAskBot={(prompt) => handleSendMessage(`/ask ${prompt}`)}
-                        onReply={(msg) => setReplyingTo(msg)}
-                        onRetryMessage={handleRetryMessage}
-                        onLoadOlderMessages={handleLoadOlderMessages}
-                        hasMoreOlderMessages={hasMoreOlderMessages}
-                        onOpenUserProfile={handleOpenUserProfile}
-                      />
-
-                      <EditorInputBar
-                        onSendMessage={handleSendMessage}
-                        onTyping={handleTyping}
-                        onUpdateDraft={handleUpdateDraft}
-                        onClearDraft={handleClearDraft}
-                        shareLiveTyping={user.shareLiveTyping !== false}
-                        targetId={activeChat.id}
-                        targetName={activeChat.displayName || activeChat.name}
-                        replyingTo={replyingTo}
-                        onCancelReply={() => setReplyingTo(null)}
-                        socketConnected={Boolean(socket?.connected)}
-                      />
-                    </>
+                    <AtSign className="w-4 h-4 text-[#10B981] flex-shrink-0" />
                   )}
+                  <h1 className="text-[15px] font-semibold text-white truncate">
+                    {activeChat.type === 'channel'
+                      ? activeChat.name
+                      : activeChat.displayName || activeChat.name}
+                  </h1>
                 </div>
 
-                {/* Secondary Right Editor Group (Split Editor View) */}
-                {splitChat && (
-                  <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--bg)]">
-                    {/* Split Pane Title Strip */}
-                    <div className="h-7 px-3 bg-[var(--tab-inactive)] border-b border-[var(--border)] flex items-center justify-between text-[11px] font-mono select-none flex-shrink-0">
-                      <div className="flex items-center gap-1.5 text-[var(--text)]">
-                        <FileIcon
-                          name={splitChat.fileIcon}
-                          isFolder={splitChat.type === 'channel'}
-                          isOpenFolder={splitChat.type === 'channel'}
-                          isBot={splitChat.isBot}
-                          size={13}
-                        />
-                        <span className="font-semibold text-[#4fc1ff]">
-                          {splitChat.displayName || splitChat.name}
-                        </span>
-                        <span className="text-[10px] text-[#858585] ml-1">[Split View]</span>
-                      </div>
-                      <button
-                        type="button"
-                        title="Close Split Editor (Ctrl+\)"
-                        onClick={() => setSplitTabId(null)}
-                        className="p-1 rounded text-[#858585] hover:text-white hover:bg-[#3c3c3c] light-plus:hover:bg-[#e0e0e0] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                <span className="hidden lg:inline-block h-3.5 w-px bg-white/10 flex-shrink-0" />
 
-                    <BreadcrumbBar
-                      activeChat={splitChat}
-                      channels={channels}
-                      friends={friends}
-                      onSelectChat={handleOpenSplitWithChat}
+                <p className="hidden lg:block text-[12.5px] text-[#6B7280] truncate">
+                  {activeChat.id === 'devbot'
+                    ? 'Autonomous AI pair programmer and code helper'
+                    : activeChat.description ||
+                      (activeChat.id === 'general'
+                        ? 'Team updates, quick questions, and daily builds'
+                        : activeChat.type === 'dm'
+                        ? `Direct message with @${activeChat.name}`
+                        : `Discussions in #${activeChat.name}`)}
+                </p>
+              </div>
+
+              {/* Right Controls: Member count pill, Pinned messages SVG, Optional DevBot/Thread Drawer toggle */}
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#111318] border border-white/[0.07] text-[11px] font-medium text-[#9CA3AF]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shadow-[0_0_6px_rgba(16,185,129,0.7)]" />
+                  <span>{Math.max(3, onlineUsers.length)} online</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPinnedOnly((prev) => !prev)}
+                  title={showPinnedOnly ? 'Show all messages' : 'Show bookmarked / pinned messages'}
+                  className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                    showPinnedOnly
+                      ? 'bg-[#00F0FF]/15 border-[#00F0FF]/40 text-[#00F0FF]'
+                      : 'bg-transparent border-transparent text-[#8B919E] hover:text-white hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <Pin className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsRightDrawerOpen((prev) => !prev)}
+                  title="Toggle DevBot / Thread Drawer (Ctrl+J)"
+                  className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                    isRightDrawerOpen
+                      ? 'bg-[#16181F] border-white/10 text-white'
+                      : 'bg-transparent border-transparent text-[#8B919E] hover:text-white hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <PanelRight className="w-4 h-4" />
+                </button>
+              </div>
+            </header>
+
+            {/* Chat Content + Optional Right Drawer */}
+            <div className="flex-1 flex overflow-hidden relative">
+              <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
+                {activeChat.id === 'devbot' ? (
+                  <DevBotComingSoon onBackToGeneral={() => handleSelectChat(generalChat)} />
+                ) : (
+                  <>
+                    <EditorMessageFeed
+                      activeChat={activeChat}
+                      messages={
+                        showPinnedOnly
+                          ? messages.filter((m) => {
+                              try {
+                                const saved = localStorage.getItem('chatabit_bookmarks');
+                                const set = saved ? new Set(JSON.parse(saved)) : new Set();
+                                return set.has(m.id);
+                              } catch {
+                                return false;
+                              }
+                            })
+                          : messages
+                      }
+                      currentUser={user}
+                      typingUsers={typingUsers}
+                      isBotTyping={isBotTyping && activeChat.id === 'devbot'}
+                      isLightMode={isLightMode}
+                      colorTheme={colorTheme}
+                      highlightAllMessages={user.highlightAllMessages !== false}
+                      liveDrafts={liveDrafts}
+                      shareLiveTyping={user.shareLiveTyping !== false}
+                      unreadCount={activeChat ? unreadCounts[activeChat.id] || 0 : 0}
+                      highlightMessageId={highlightMessageId}
+                      onEdit={(id, content) => setEditingMessage({ id, content })}
+                      onDelete={handleDeleteMessage}
+                      onToggleReaction={handleToggleReaction}
+                      onAskBot={(prompt) => handleSendMessage(`/ask ${prompt}`)}
+                      onReply={(msg) => setReplyingTo(msg)}
+                      onRetryMessage={handleRetryMessage}
+                      onLoadOlderMessages={handleLoadOlderMessages}
+                      hasMoreOlderMessages={hasMoreOlderMessages}
+                      onOpenUserProfile={handleOpenUserProfile}
                     />
-                    {splitChat.id === 'devbot' ? (
-                      <DevBotComingSoon onBackToGeneral={() => setSplitTabId(null)} />
-                    ) : (
-                      <>
-                        <EditorMessageFeed
-                          activeChat={splitChat}
-                          messages={splitMessages}
-                          currentUser={user}
-                          typingUsers={typingUsers}
-                          isBotTyping={isBotTyping && splitChat.id === 'devbot'}
-                          isLightMode={isLightMode}
-                          colorTheme={colorTheme}
-                          highlightAllMessages={user.highlightAllMessages !== false}
-                          liveDrafts={liveDrafts}
-                          shareLiveTyping={user.shareLiveTyping !== false}
-                          unreadCount={splitChat ? unreadCounts[splitChat.id] || 0 : 0}
-                          onEdit={(id, content) => setEditingMessage({ id, content })}
-                          onDelete={handleDeleteMessage}
-                          onToggleReaction={handleToggleReaction}
-                          onAskBot={(prompt) => handleSendSplitMessage(`/ask ${prompt}`)}
-                          onReply={(msg) => setSplitReplyingTo(msg)}
-                          onRetryMessage={(message) => retryMessage(message, setSplitMessages)}
-                          onLoadOlderMessages={handleLoadOlderMessages}
-                          hasMoreOlderMessages={splitHasMoreOlderMessages}
-                          onOpenUserProfile={handleOpenUserProfile}
-                        />
 
-                        <EditorInputBar
-                          onSendMessage={handleSendSplitMessage}
-                          onTyping={handleSplitTyping}
-                          onUpdateDraft={handleUpdateDraft}
-                          onClearDraft={handleClearDraft}
-                          shareLiveTyping={user.shareLiveTyping !== false}
-                          targetId={splitChat.id}
-                          targetName={splitChat.displayName || splitChat.name}
-                          replyingTo={splitReplyingTo}
-                          onCancelReply={() => setSplitReplyingTo(null)}
-                          socketConnected={Boolean(socket?.connected)}
-                        />
-                      </>
-                    )}
-                  </div>
+                    {/* Single Unified Smart Composer */}
+                    <EditorInputBar
+                      onSendMessage={handleSendMessage}
+                      onTyping={handleTyping}
+                      onUpdateDraft={handleUpdateDraft}
+                      onClearDraft={handleClearDraft}
+                      shareLiveTyping={user.shareLiveTyping !== false}
+                      targetId={activeChat.id}
+                      targetName={activeChat.displayName || activeChat.name}
+                      replyingTo={replyingTo}
+                      onCancelReply={() => setReplyingTo(null)}
+                      socketConnected={Boolean(socket?.connected)}
+                    />
+                  </>
                 )}
               </div>
-            ) : (
-              /* Empty Editor Watermark Screen */
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none text-[#858585] font-mono">
-                <div className="max-w-md space-y-4">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <div className="w-14 h-14 rounded-xl bg-[#252526] border border-[#3c3c3c] light-plus:bg-white light-plus:border-[#e0e0e0] flex items-center justify-center shadow-md">
-                      <Terminal className="w-8 h-8 text-[#007acc] stroke-[2.2]" />
-                    </div>
-                    <div className="text-3xl opacity-40 font-bold tracking-tight text-white light-plus:text-black">
-                      ChatAbit
-                    </div>
-                  </div>
-                  <p className="text-xs text-[#858585]">
-                    Developer chat inside the VS Code editor workbench
-                  </p>
-                  <div className="text-xs space-y-2 text-left border border-[#3c3c3c] light-plus:border-[#e7e7e7] p-3 rounded bg-[#252526] light-plus:bg-[#f8f8f8]">
-                    <div className="flex justify-between items-center">
-                      <span>Quick Open Chat</span>
-                      <kbd className="bg-[#3c3c3c] light-plus:bg-white text-white light-plus:text-black px-1.5 py-0.5 rounded text-[10px]">
-                        Ctrl+P
-                      </kbd>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span>Show All Commands</span>
-                      <kbd className="bg-[#3c3c3c] light-plus:bg-white text-white light-plus:text-black px-1.5 py-0.5 rounded text-[10px]">
-                        Ctrl+Shift+P
-                      </kbd>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span>Toggle Primary Side Bar</span>
-                      <kbd className="bg-[#3c3c3c] light-plus:bg-white text-white light-plus:text-black px-1.5 py-0.5 rounded text-[10px]">
-                        Ctrl+B
-                      </kbd>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span>Next Open Tab</span>
-                      <kbd className="bg-[#3c3c3c] light-plus:bg-white text-white light-plus:text-black px-1.5 py-0.5 rounded text-[10px]">
-                        Ctrl+Tab
-                      </kbd>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span>Close Active Tab</span>
-                      <kbd className="bg-[#3c3c3c] light-plus:bg-white text-white light-plus:text-black px-1.5 py-0.5 rounded text-[10px]">
-                        Ctrl+W
-                      </kbd>
-                    </div>
-                  </div>
 
-                  <div className="flex items-center justify-center gap-3 pt-2">
+              {/* Optional DevBot / Thread Right Drawer (closed by default) */}
+              {isRightDrawerOpen && (
+                <aside className="w-80 border-l border-white/[0.07] bg-[#0B0C10] flex flex-col h-full flex-shrink-0">
+                  <div className="h-12 px-4 border-b border-white/[0.07] flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                      <Sparkles className="w-3.5 h-3.5 text-[#00F0FF]" />
+                      <span>DevBot & Context</span>
+                    </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        handleSelectChat(generalChat)
-                      }
-                      className="px-3 py-1.5 bg-[#007acc] hover:bg-[#0062a3] text-white text-xs rounded font-semibold cursor-pointer transition-colors"
+                      onClick={() => setIsRightDrawerOpen(false)}
+                      className="p-1 rounded-md text-[#6B7280] hover:text-white hover:bg-white/[0.06] cursor-pointer"
                     >
-                      Open #general
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleSelectChat({
-                          type: 'dm',
-                          id: 'devbot',
-                          name: 'devbot',
-                          displayName: 'devbot.ai',
-                          fileIcon: 'bot',
-                          isBot: true,
-                        })
-                      }
-                      className="px-3 py-1.5 bg-[#252526] light-plus:bg-[#f0f0f0] border border-[#3c3c3c] light-plus:border-[#e7e7e7] hover:border-[#007acc] text-[#cccccc] light-plus:text-[#333333] text-xs rounded font-semibold cursor-pointer transition-colors"
-                    >
-                      Open DevBot
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                </div>
-              </div>
-            )}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+                    <div className="p-3 rounded-xl bg-[#111318] border border-white/[0.07] space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                        Quick Slash Commands
+                      </div>
+                      <div className="space-y-1.5 text-[#9CA3AF] font-mono text-[11px]">
+                        <div><span className="text-[#00F0FF]">/ask</span> &lt;question&gt; — Ask DevBot AI</div>
+                        <div><span className="text-[#00F0FF]">/code</span> &lt;lang&gt; — Insert code snippet</div>
+                        <div><span className="text-[#00F0FF]">/json</span> &lt;payload&gt; — Format JSON</div>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-[#111318] border border-white/[0.07] space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                        Channel Info
+                      </div>
+                      <div className="text-[#E5E7EB] font-medium">
+                        {activeChat.displayName || activeChat.name}
+                      </div>
+                      <p className="text-[#8B919E] leading-relaxed">
+                        {activeChat.description || 'Real-time developer workspace powered by chitAbit.'}
+                      </p>
+                    </div>
+                  </div>
+                </aside>
+              )}
+            </div>
           </div>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-[#090A0D]">
+            <h2 className="text-lg font-semibold text-white mb-2">Welcome to chitAbit</h2>
+            <p className="text-sm text-[#6B7280] mb-4">Select a channel or direct message from the sidebar.</p>
+            <button
+              type="button"
+              onClick={() => handleSelectChat(generalChat)}
+              className="px-4 py-2 rounded-lg bg-[#00F0FF] text-[#050507] text-xs font-semibold cursor-pointer"
+            >
+              Open #general
+            </button>
+          </div>
+        )}
+      </main>
 
-          {/* Bottom Terminal & Channels Panel */}
-          <BottomPanel
-            isOpen={isBottomPanelOpen}
-            onClose={() => setIsBottomPanelOpen(false)}
-            channels={channels}
-            activeChat={activeChat}
-            unreadCounts={unreadCounts}
-            typingChannelIds={typingChannelIdsSet}
-            onSelectChat={handleSelectChat}
-            onCreateChannel={() => setIsCreateChannelOpen(true)}
-            onSendMessage={handleSendMessage}
-            currentUser={user}
-            socketConnected={Boolean(socket?.connected)}
-            friends={friends}
-            onOpenSplitWithChat={handleOpenSplitWithChat}
-          />
-        </div>
-      </div>
-
-      {/* 2. VS Code Status Bar */}
-      <StatusBar
-        pollingOnly={!socketEnabled}
-        socketConnected={Boolean(socket?.connected)}
-        currentUser={user}
-        activeChat={activeChat}
-        onlineCount={onlineUsers.length}
-        isBotTyping={isBotTyping}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        onToggleTheme={toggleTheme}
-        onToggleBottomPanel={() => setIsBottomPanelOpen((prev) => !prev)}
-        channelCount={channels.length}
-        isLightMode={isLightMode}
-        currentColorTheme={colorTheme}
-        friendRequests={friendRequests}
-        onRespondFriendRequest={handleRespondFriendRequest}
-        onOpenSettings={handleOpenSettingsTab}
-        onOpenProfile={handleOpenUserProfile}
-      />
-
-      {/* Actionable Bottom-Right VS Code Notification Toast */}
+      {/* Actionable Bottom-Right Notification Toast */}
       <InviteToast
         friendRequests={friendRequests}
         onRespondFriendRequest={handleRespondFriendRequest}

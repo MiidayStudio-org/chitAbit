@@ -1,14 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Send,
-  Upload,
-  Code,
+  Paperclip,
+  Code2,
   Sparkles,
-  Smile,
   X,
   File,
   Loader2,
   Terminal,
+  Reply,
 } from 'lucide-react';
 import { Message } from '../../types';
 import { getStoredSettings } from '../../utils/settingsStore';
@@ -30,15 +30,13 @@ export interface EditorInputBarProps {
 }
 
 const COMMAND_HINTS = [
-  { cmd: '/help', desc: 'Show all slash commands' },
-  { cmd: '/ask', desc: 'Ask DevBot a coding question' },
-  { cmd: '/code', desc: 'Insert code snippet (/code <lang>)' },
-  { cmd: '/json', desc: 'Validate & format JSON' },
+  { cmd: '/ask', desc: 'Ask DevBot AI a coding question' },
+  { cmd: '/code', desc: 'Insert a syntax-highlighted code snippet' },
+  { cmd: '/json', desc: 'Validate and format a JSON payload' },
   { cmd: '/time', desc: 'Show current UTC and local time' },
-  { cmd: '/clear', desc: 'Clear messages from local editor view' },
+  { cmd: '/clear', desc: 'Clear messages from local view' },
+  { cmd: '/help', desc: 'Show all slash commands' },
 ];
-
-const EMOJIS = ['👍', '❤️', '🚀', '🔥', '🐛', '👀', '💯', '🎉', '⚡', '👏', '💡', '✅', '☕', '🤖'];
 
 export const EditorInputBar: React.FC<EditorInputBarProps> = ({
   onSendMessage,
@@ -50,11 +48,9 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
   targetName,
   replyingTo,
   onCancelReply,
-  socketConnected = true,
 }) => {
   const [text, setText] = useState('');
   const [showCommands, setShowCommands] = useState(false);
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [pendingAttachment, setPendingAttachment] = useState<{
     url: string;
     type: string;
@@ -66,11 +62,11 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
   const [appSettings, setAppSettings] = useState(() => getStoredSettings());
 
   useEffect(() => {
-    const handleSettingsChange = (e: any) => {
+    const handleSettingsChange = (e: CustomEvent) => {
       if (e.detail) setAppSettings(e.detail);
     };
-    window.addEventListener('chatabit:settings_changed', handleSettingsChange);
-    return () => window.removeEventListener('chatabit:settings_changed', handleSettingsChange);
+    window.addEventListener('chatabit:settings_changed', handleSettingsChange as EventListener);
+    return () => window.removeEventListener('chatabit:settings_changed', handleSettingsChange as EventListener);
   }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -86,7 +82,6 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
     textareaRef.current?.focus();
   }, [targetName, replyingTo]);
 
-  // Restore draft or clear on chat switch
   useEffect(() => {
     if (hasActiveDraftRef.current) {
       onClearDraft?.();
@@ -100,250 +95,153 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
       clearTimeout(idleClearTimeoutRef.current);
       idleClearTimeoutRef.current = null;
     }
-    const savedDraft = targetId ? localStorage.getItem(`chatabit_draft_${targetId}`) || '' : '';
-    setText(savedDraft);
-  }, [targetId, onClearDraft]);
+  }, [targetId, targetName]);
 
-  // Resend current draft on socket reconnect
-  useEffect(() => {
-    if (
-      socketConnected &&
-      text.trim() &&
-      !text.startsWith('/') &&
-      targetId !== 'devbot' &&
-      shareLiveTyping !== false
-    ) {
-      const textToSend = text.length > 4000 ? text.slice(0, 4000) : text;
-      onUpdateDraft?.(textToSend, textareaRef.current?.selectionStart);
-      hasActiveDraftRef.current = true;
-    }
-  }, [socketConnected, targetId, shareLiveTyping, onUpdateDraft, text]);
-
-  const adjustHeight = () => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-  };
-
-  const handleDraftEmit = (val: string, cursorPos?: number) => {
-    const isSlash = val.startsWith('/');
-    const isBotChat = targetId === 'devbot';
-    const isLiveDisabled = shareLiveTyping === false;
-
-    // Clear 5s empty-box idle timer if running
-    if (idleClearTimeoutRef.current) {
-      clearTimeout(idleClearTimeoutRef.current);
-      idleClearTimeoutRef.current = null;
-    }
-
-    if (isLiveDisabled || isSlash || isBotChat || !val.trim()) {
-      if (throttleTimeoutRef.current) {
-        clearTimeout(throttleTimeoutRef.current);
-        throttleTimeoutRef.current = null;
-      }
-
-      // If empty box, set 5-second idle cleanup
-      if (!val.trim()) {
-        idleClearTimeoutRef.current = setTimeout(() => {
-          if (hasActiveDraftRef.current) {
-            onClearDraft?.();
-            hasActiveDraftRef.current = false;
-          }
-        }, 5000);
-      }
-
-      if (hasActiveDraftRef.current) {
-        onClearDraft?.();
-        hasActiveDraftRef.current = false;
-      }
-      return;
-    }
-
-    // Throttle sends to max ~15 updates per second (~66ms interval)
-    const now = Date.now();
-    const THROTTLE_MS = 66;
-    const elapsed = now - lastDraftSentTimeRef.current;
-    const textToSend = val.length > 4000 ? val.slice(0, 4000) : val;
-
-    if (elapsed >= THROTTLE_MS) {
-      lastDraftSentTimeRef.current = now;
-      if (throttleTimeoutRef.current) {
-        clearTimeout(throttleTimeoutRef.current);
-        throttleTimeoutRef.current = null;
-      }
-      onUpdateDraft?.(textToSend, cursorPos);
-      hasActiveDraftRef.current = true;
-    } else {
-      // Schedule trailing update to guarantee the final value is always sent
-      if (throttleTimeoutRef.current) {
-        clearTimeout(throttleTimeoutRef.current);
-      }
-      throttleTimeoutRef.current = setTimeout(() => {
-        lastDraftSentTimeRef.current = Date.now();
-        const currentPos = textareaRef.current?.selectionStart;
-        const latestText = textareaRef.current?.value || textToSend;
-        onUpdateDraft?.(
-          latestText.length > 4000 ? latestText.slice(0, 4000) : latestText,
-          currentPos
-        );
-        hasActiveDraftRef.current = true;
-        throttleTimeoutRef.current = null;
-      }, THROTTLE_MS - elapsed);
-    }
-  };
-
-  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
     setText(val);
-    adjustHeight();
+    setShowCommands(val.startsWith('/') && !val.includes(' '));
 
-    if (val.startsWith('/') && !val.includes('\n')) {
-      setShowCommands(true);
-    } else {
-      setShowCommands(false);
-    }
+    const el = e.target;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
 
-    // Persist draft locally
-    if (targetId) {
-      if (val.trim()) {
-        localStorage.setItem(`chatabit_draft_${targetId}`, val);
-      } else {
-        localStorage.removeItem(`chatabit_draft_${targetId}`);
-      }
-    }
-
-    // Throttled typing indicator: broadcast at most once every 2.5s, auto-expire after 4s
     const now = Date.now();
-    if (now - lastTypingSentRef.current > 2500) {
+    if (now - lastTypingSentRef.current > 2000) {
       onTyping(true);
       lastTypingSentRef.current = now;
     }
+
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
       onTyping(false);
-      lastTypingSentRef.current = 0;
-    }, 4000);
+    }, 2500);
 
-    handleDraftEmit(val, e.target.selectionStart);
+    if (shareLiveTyping && onUpdateDraft) {
+      const trimmed = val.trim();
+      if (!trimmed || val.startsWith('/')) {
+        if (hasActiveDraftRef.current) {
+          onClearDraft?.();
+          hasActiveDraftRef.current = false;
+        }
+        return;
+      }
+
+      hasActiveDraftRef.current = true;
+      const cursorPos = e.target.selectionStart || val.length;
+      const elapsed = now - lastDraftSentTimeRef.current;
+
+      if (elapsed >= 120) {
+        onUpdateDraft(val, cursorPos);
+        lastDraftSentTimeRef.current = now;
+      } else {
+        if (throttleTimeoutRef.current) clearTimeout(throttleTimeoutRef.current);
+        throttleTimeoutRef.current = setTimeout(() => {
+          onUpdateDraft(val, cursorPos);
+          lastDraftSentTimeRef.current = Date.now();
+        }, 120 - elapsed);
+      }
+
+      if (idleClearTimeoutRef.current) clearTimeout(idleClearTimeoutRef.current);
+      idleClearTimeoutRef.current = setTimeout(() => {
+        if (hasActiveDraftRef.current) {
+          onClearDraft?.();
+          hasActiveDraftRef.current = false;
+        }
+      }, 6000);
+    }
+  };
+
+  const handleSend = () => {
+    const trimmed = text.trim();
+    if ((!trimmed && !pendingAttachment) || pendingAttachment?.isUploading) return;
+
+    let finalMessage = trimmed || (pendingAttachment ? `[Shared file: ${pendingAttachment.name}]` : '');
+
+    if (replyingTo && !trimmed.startsWith('/')) {
+      const snippet = replyingTo.content.split('\n')[0].slice(0, 70);
+      finalMessage = `> @${replyingTo.sender_username}: ${snippet}\n${finalMessage}`;
+    }
+
+    onSendMessage(
+      finalMessage,
+      pendingAttachment
+        ? {
+            url: pendingAttachment.url,
+            type: pendingAttachment.type,
+            name: pendingAttachment.name,
+            size: pendingAttachment.size,
+          }
+        : undefined
+    );
+
+    setText('');
+    setPendingAttachment(null);
+    setShowCommands(false);
+    onCancelReply?.();
+    onTyping(false);
+
+    if (hasActiveDraftRef.current) {
+      onClearDraft?.();
+      hasActiveDraftRef.current = false;
+    }
+
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    const sendOnEnter = appSettings['chat.sendOnEnter'];
-
-    // Tab key indents code with configured tab size
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const tabSize = appSettings['chat.tabSize'] || 2;
-      const spaces = ' '.repeat(tabSize);
-      const start = textareaRef.current?.selectionStart || 0;
-      const end = textareaRef.current?.selectionEnd || 0;
-      const nextText = text.substring(0, start) + spaces + text.substring(end);
-      setText(nextText);
-      requestAnimationFrame(() => {
-        if (textareaRef.current) {
-          textareaRef.current.selectionStart = textareaRef.current.selectionEnd = start + tabSize;
+    if (e.key === 'Enter') {
+      const sendOnEnter = appSettings['chat.sendOnEnter'];
+      if (sendOnEnter) {
+        if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          handleSend();
         }
-      });
-      return;
-    }
-
-    if (sendOnEnter) {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        submitMessage();
+      } else {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          handleSend();
+        }
       }
-    } else {
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        submitMessage();
-      }
-    }
-
-    if (e.key === 'Escape') {
-      if (showCommands) setShowCommands(false);
-      else if (showEmojiPicker) setShowEmojiPicker(false);
-      else if (replyingTo) onCancelReply?.();
     }
   };
 
-  // Client-side image compression
-  const compressImage = async (file: File): Promise<File | Blob> => {
-    if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDimension = 1920;
-          let { width, height } = img;
-          if (width > maxDimension || height > maxDimension) {
-            if (width > height) {
-              height = Math.round((height * maxDimension) / width);
-              width = maxDimension;
-            } else {
-              width = Math.round((width * maxDimension) / height);
-              height = maxDimension;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return resolve(file);
-          ctx.drawImage(img, 0, 0, width, height);
-          canvas.toBlob(
-            (blob) => {
-              if (blob && blob.size < file.size) {
-                resolve(new window.File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
-              } else {
-                resolve(file);
-              }
-            },
-            'image/jpeg',
-            0.82
-          );
-        };
-        img.onerror = () => resolve(file);
-        img.src = e.target?.result as string;
-      };
-      reader.onerror = () => resolve(file);
-      reader.readAsDataURL(file);
-    });
+  const insertSnippet = () => {
+    const snippet = '```typescript\n// code here\n```';
+    setText((prev) => (prev ? `${prev}\n${snippet}` : snippet));
+    textareaRef.current?.focus();
+  };
+
+  const insertAskBot = () => {
+    setText((prev) => (prev.startsWith('/ask ') ? prev : `/ask ${prev}`));
+    textareaRef.current?.focus();
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawFile = e.target.files?.[0];
-    if (!rawFile) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    // Validate against dangerous extensions
-    const DANGEROUS_EXTS = ['.exe', '.bat', '.cmd', '.sh', '.msi', '.dll', '.vbs', '.ps1', '.scr', '.pif'];
-    const ext = rawFile.name.slice(rawFile.name.lastIndexOf('.')).toLowerCase();
-    if (DANGEROUS_EXTS.includes(ext)) {
-      setUploadError(`Executable files (${ext}) are blocked for security.`);
-      e.target.value = '';
-      return;
-    }
-
-    if (rawFile.size > 25 * 1024 * 1024) {
-      setUploadError('File exceeds 25MB size limit');
-      e.target.value = '';
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError('File exceeds 10MB limit');
+      setTimeout(() => setUploadError(null), 4000);
       return;
     }
 
     setUploadError(null);
+    const isImage = file.type.startsWith('image/');
     setPendingAttachment({
       url: '',
-      type: rawFile.type,
-      name: rawFile.name,
-      size: rawFile.size,
+      type: isImage ? 'image' : 'file',
+      name: file.name,
+      size: file.size,
       isUploading: true,
     });
 
     try {
-      const fileToUpload = await compressImage(rawFile);
       const formData = new FormData();
-      formData.append('file', fileToUpload, rawFile.name);
+      formData.append('file', file);
 
       const res = await fetch('/api/upload', {
         method: 'POST',
@@ -351,289 +249,185 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
       });
 
       const data = await res.json();
-      if (!res.ok) {
-        setUploadError(data.error || 'Upload failed');
-        setPendingAttachment(null);
-      } else {
-        setPendingAttachment({
-          url: data.url,
-          type: data.mimetype,
-          name: data.filename || rawFile.name,
-          size: data.size,
-          isUploading: false,
-        });
-      }
-    } catch (err: any) {
-      setUploadError(err?.message || 'Network error during upload');
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+      setPendingAttachment({
+        url: data.url,
+        type: data.type || (isImage ? 'image' : 'file'),
+        name: data.name || file.name,
+        size: data.size || file.size,
+        isUploading: false,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Upload failed';
+      setUploadError(msg);
       setPendingAttachment(null);
+      setTimeout(() => setUploadError(null), 4000);
     } finally {
-      e.target.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  const submitMessage = () => {
-    // Cancel any pending throttle timer and idle timer
-    if (throttleTimeoutRef.current) {
-      clearTimeout(throttleTimeoutRef.current);
-      throttleTimeoutRef.current = null;
-    }
-    if (idleClearTimeoutRef.current) {
-      clearTimeout(idleClearTimeoutRef.current);
-      idleClearTimeoutRef.current = null;
-    }
+  const displayTarget = targetName.startsWith('#') || targetName.startsWith('@')
+    ? targetName
+    : `#${targetName}`;
 
-    // Immediately clear active draft so the ghost message disappears when real message arrives
-    if (hasActiveDraftRef.current) {
-      onClearDraft?.();
-      hasActiveDraftRef.current = false;
-    }
-
-    const trimmed = text.trim();
-    if (!trimmed && !pendingAttachment) return;
-
-    let finalContent = trimmed;
-
-    if (replyingTo) {
-      const quote = `> @${replyingTo.sender_username}: ${replyingTo.content.slice(0, 80).replace(/\n/g, ' ')}\n\n`;
-      finalContent = quote + finalContent;
-    }
-
-    const attachmentPayload = pendingAttachment && !pendingAttachment.isUploading
-      ? {
-          url: pendingAttachment.url,
-          type: pendingAttachment.type,
-          name: pendingAttachment.name,
-          size: pendingAttachment.size,
-        }
-      : undefined;
-
-    onSendMessage(finalContent, attachmentPayload);
-
-    if (targetId) {
-      localStorage.removeItem(`chatabit_draft_${targetId}`);
-    }
-
-    setText('');
-    setPendingAttachment(null);
-    setShowCommands(false);
-    setShowEmojiPicker(false);
-    if (replyingTo) onCancelReply?.();
-
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-    }
-  };
-
-  const insertCommand = (cmd: string) => {
-    let newText = '';
-    if (cmd === '/code') newText = '/code typescript ';
-    else if (cmd === '/ask') newText = '/ask ';
-    else if (cmd === '/json') newText = '/json {"status": "ok"}';
-    else newText = `${cmd} `;
-
-    setText(newText);
-    setShowCommands(false);
-    textareaRef.current?.focus();
-    adjustHeight();
-    handleDraftEmit(newText, newText.length);
-  };
-
-  const insertEmoji = (emoji: string) => {
-    setText((prev) => {
-      const updated = prev + emoji;
-      handleDraftEmit(updated, updated.length);
-      return updated;
-    });
-    textareaRef.current?.focus();
-    adjustHeight();
-  };
+  const canSend = Boolean((text.trim() || pendingAttachment) && !pendingAttachment?.isUploading);
 
   return (
-    <div className="p-3 bg-[var(--bg)] border-t border-[var(--border)] select-none font-mono transition-colors">
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileUpload}
-        className="hidden"
-      />
-
-      <div className="max-w-5xl mx-auto relative">
-        {/* Upload Error Banner */}
-        {uploadError && (
-          <div className="mb-2 p-1.5 bg-[#5a1d1d] text-[#f88070] text-xs rounded flex items-center justify-between">
-            <span>{uploadError}</span>
-            <button
-              type="button"
-              onClick={() => setUploadError(null)}
-              className="text-[#f88070] hover:text-white cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+    <div className="p-4 bg-[#090A0D] flex-shrink-0 relative">
+      {/* Slash Command Hints Popover */}
+      {showCommands && (
+        <div className="absolute bottom-full left-4 right-4 mb-2 bg-[#111318] border border-white/10 rounded-xl shadow-2xl overflow-hidden z-20 max-w-md">
+          <div className="px-3 py-1.5 border-b border-white/[0.07] text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] flex items-center gap-1.5">
+            <Terminal className="w-3 h-3 text-[#00F0FF]" />
+            <span>Commands</span>
           </div>
-        )}
-
-        {/* Quoting banner */}
-        {replyingTo && (
-          <div className="mb-2 p-2 bg-[#252526] light-plus:bg-white border-l-2 border-[#007acc] rounded-r flex items-center justify-between text-xs text-[#cccccc] light-plus:text-[#333333]">
-            <div className="truncate">
-              <span className="font-bold text-[#4fc1ff]">
-                Replying to @{replyingTo.sender_username}:
-              </span>{' '}
-              <span className="italic text-[#858585]">
-                "{replyingTo.content.slice(0, 70)}"
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onCancelReply}
-              className="p-1 text-[#858585] hover:text-white cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* Pending Attachment Chip */}
-        {pendingAttachment && (
-          <div className="mb-2 p-2 bg-[#252526] light-plus:bg-white border border-[#3c3c3c] light-plus:border-[#e7e7e7] rounded flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              {pendingAttachment.isUploading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007acc]" />
-              ) : (
-                <File className="w-4 h-4 text-[#007acc]" />
-              )}
-              <span className="font-semibold text-[#cccccc] light-plus:text-[#333333]">
-                {pendingAttachment.name}
-              </span>
-              <span className="text-[10px] text-[#858585]">
-                {pendingAttachment.isUploading
-                  ? 'Uploading...'
-                  : `${(pendingAttachment.size / 1024).toFixed(1)} KB`}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPendingAttachment(null)}
-              className="p-1 text-[#858585] hover:text-white cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* Slash Command Suggestions Palette */}
-        {showCommands && (
-          <div className="absolute bottom-full left-0 right-0 mb-2 bg-[#252526] light-plus:bg-white border border-[#3c3c3c] light-plus:border-[#e7e7e7] shadow-2xl rounded overflow-hidden z-30 max-h-52 overflow-y-auto font-mono text-xs">
-            <div className="px-3 py-1 bg-[#1e1e1e] light-plus:bg-[#f0f0f0] text-[10px] uppercase font-bold text-[#858585]">
-              VS Code Commands
-            </div>
-            {COMMAND_HINTS.filter((c) => c.cmd.startsWith(text.trim().split(' ')[0])).map((c) => (
+          <div className="p-1 space-y-0.5">
+            {COMMAND_HINTS.filter((c) => c.cmd.startsWith(text.trim())).map((c) => (
               <button
                 key={c.cmd}
                 type="button"
-                onClick={() => insertCommand(c.cmd)}
-                className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[#04395e] hover:text-white cursor-pointer text-left transition-colors"
+                onClick={() => {
+                  setText(c.cmd === '/code' ? '```typescript\n\n```' : `${c.cmd} `);
+                  setShowCommands(false);
+                  textareaRef.current?.focus();
+                }}
+                className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-white/[0.06] flex items-center justify-between text-xs cursor-pointer transition-colors"
               >
-                <span className="font-bold text-[#c586c0]">{c.cmd}</span>
-                <span className="text-[#858585] text-[11px]">{c.desc}</span>
+                <span className="text-[#00F0FF] font-mono font-semibold">{c.cmd}</span>
+                <span className="text-[#8B919E] text-[11px]">{c.desc}</span>
               </button>
             ))}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Emoji Picker Popup */}
-        {showEmojiPicker && (
-          <div className="absolute bottom-full right-2 mb-2 p-2 bg-[#252526] light-plus:bg-white border border-[#3c3c3c] light-plus:border-[#e7e7e7] rounded shadow-2xl z-30 w-56">
-            <div className="text-[10px] font-bold text-[#858585] uppercase mb-1.5">
-              Insert Emoji
-            </div>
-            <div className="grid grid-cols-7 gap-1 text-base">
-              {EMOJIS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => insertEmoji(e)}
-                  className="p-1 hover:bg-[#37373d] light-plus:hover:bg-[#e0e0e0] rounded cursor-pointer transition-transform hover:scale-125"
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
+      {/* Upload Error Banner */}
+      {uploadError && (
+        <div className="mb-2 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center justify-between">
+          <span>{uploadError}</span>
+          <button
+            type="button"
+            onClick={() => setUploadError(null)}
+            className="text-red-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Replying Context Strip */}
+      {replyingTo && (
+        <div className="mb-2 px-3 py-1.5 rounded-lg bg-[#111318] border border-white/[0.08] flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2 truncate text-[#8B919E]">
+            <Reply className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+            <span className="truncate">
+              Replying to <span className="text-white font-medium">@{replyingTo.sender_username}</span>
+            </span>
           </div>
-        )}
+          <button
+            type="button"
+            onClick={onCancelReply}
+            className="text-[#6B7280] hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
-        {/* Main VS Code Editor Input Box */}
-        <div className="border border-[var(--border)] focus-within:border-[var(--accent)] rounded bg-[var(--input-bg)] shadow-inner flex flex-col transition-colors">
-          <textarea
-            ref={textareaRef}
-            id="vscode-editor-input"
-            rows={1}
-            value={text}
-            onChange={handleTextChange}
-            onKeyDown={handleKeyDown}
-            placeholder={`Type a message into ${targetName}... (${
-              appSettings['chat.sendOnEnter']
-                ? '/ for commands, Shift+Enter for newline'
-                : 'Ctrl+Enter to send, Enter for newline'
-            })`}
-            className="w-full bg-transparent px-3 py-2 text-[13px] text-[var(--text)] placeholder-[var(--muted)] outline-none resize-none leading-relaxed font-mono max-h-36"
-          />
+      {/* Pending Attachment Preview */}
+      {pendingAttachment && (
+        <div className="mb-2 px-3 py-2 rounded-xl bg-[#111318] border border-white/10 flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2.5 truncate">
+            {pendingAttachment.isUploading ? (
+              <Loader2 className="w-4 h-4 animate-spin text-[#00F0FF]" />
+            ) : (
+              <File className="w-4 h-4 text-[#00F0FF]" />
+            )}
+            <span className="text-[#E5E7EB] font-medium truncate">{pendingAttachment.name}</span>
+            <span className="text-[#6B7280] text-[11px] font-mono">
+              ({Math.round(pendingAttachment.size / 1024)} KB)
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPendingAttachment(null)}
+            className="text-[#6B7280] hover:text-red-400 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
-          {/* Action Toolbar on Bottom Edge */}
-          <div className="flex items-center justify-between px-2 py-1 bg-[var(--sidebar)] border-t border-[var(--border)] text-xs">
-            {/* Left Tools */}
-            <div className="flex items-center gap-1 text-[#858585]">
-              <button
-                type="button"
-                id="btn-composer-upload"
-                title="Attach Image or File (Max 5MB)"
-                onClick={() => fileInputRef.current?.click()}
-                className="p-1 hover:text-[#cccccc] light-plus:hover:text-[#333333] hover:bg-[#37373d] light-plus:hover:bg-[#e8e8e8] rounded cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-              </button>
+      {/* Single Rounded-XL Dark Glass Input */}
+      <div className="rounded-xl bg-[#111318] border border-white/10 focus-within:border-[#00F0FF]/50 transition-colors shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
+        <textarea
+          ref={textareaRef}
+          rows={1}
+          value={text}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          placeholder={`Message ${displayTarget} or type / for code block, snippet, or @DevBot...`}
+          className="w-full bg-transparent text-[#E5E7EB] placeholder-[#6B7280] text-[13.5px] px-4 pt-3 pb-2 outline-none resize-none leading-relaxed max-h-40 font-sans"
+        />
 
-              <button
-                type="button"
-                id="btn-composer-code"
-                title="Insert Code Snippet (/code)"
-                onClick={() => insertCommand('/code')}
-                className="p-1 hover:text-[#cccccc] light-plus:hover:text-[#333333] hover:bg-[#37373d] light-plus:hover:bg-[#e8e8e8] rounded cursor-pointer"
-              >
-                <Code className="w-3.5 h-3.5 text-[#4fc1ff]" />
-              </button>
-
-              <button
-                type="button"
-                id="btn-composer-askbot"
-                title="Ask DevBot (/ask)"
-                onClick={() => insertCommand('/ask')}
-                className="p-1 hover:text-[#cccccc] light-plus:hover:text-[#333333] hover:bg-[#37373d] light-plus:hover:bg-[#e8e8e8] rounded cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#cca700]" />
-              </button>
-
-              <button
-                type="button"
-                id="btn-composer-emoji"
-                title="Pick Emoji"
-                onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                className="p-1 hover:text-[#cccccc] light-plus:hover:text-[#333333] hover:bg-[#37373d] light-plus:hover:bg-[#e8e8e8] rounded cursor-pointer"
-              >
-                <Smile className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Right: Send Button with Enter hint */}
+        {/* Bottom Action Toolbar inside Composer */}
+        <div className="px-3 pb-2.5 pt-1 flex items-center justify-between">
+          {/* Left Toolbar: Attach File, Code Snippet (</>), Ask DevBot */}
+          <div className="flex items-center gap-1">
+            <input
+              ref={fileInputRef}
+              type="file"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
             <button
               type="button"
-              id="vscode-send-btn"
-              onClick={submitMessage}
-              disabled={(!text.trim() && !pendingAttachment) || pendingAttachment?.isUploading}
-              className="flex items-center gap-1.5 px-3 py-1 bg-[var(--accent)] hover:opacity-90 disabled:opacity-40 text-white rounded text-[11px] font-semibold transition-opacity cursor-pointer"
+              onClick={() => fileInputRef.current?.click()}
+              title="Attach File"
+              className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <Paperclip className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={insertSnippet}
+              title="Insert Code Snippet"
+              className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <Code2 className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={insertAskBot}
+              title="Ask DevBot AI"
+              className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[#8B919E] hover:text-[#00F0FF] hover:bg-[#00F0FF]/10 transition-colors cursor-pointer text-[11px] font-medium"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Ask DevBot</span>
+            </button>
+          </div>
+
+          {/* Right Action: Clean Send Button */}
+          <div className="flex items-center gap-2.5">
+            <span className="hidden md:inline text-[11px] text-[#525866] select-none">
+              {appSettings['chat.sendOnEnter'] ? 'Enter to send' : 'Ctrl+Enter to send'}
+            </span>
+            <button
+              type="button"
+              onClick={handleSend}
+              disabled={!canSend}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                canSend
+                  ? 'bg-[#00F0FF] text-[#050507] hover:bg-[#33F3FF] cursor-pointer shadow-[0_0_12px_rgba(0,240,255,0.25)]'
+                  : 'bg-white/[0.05] text-[#525866] cursor-not-allowed'
+              }`}
             >
               <span>Send</span>
-              <Send className="w-3 h-3" />
+              <Send className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
