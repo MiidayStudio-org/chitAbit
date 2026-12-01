@@ -7,10 +7,23 @@ import { OnlineUser } from '../types';
 export const socketEnabled = Boolean(import.meta.env.VITE_SOCKET_URL) ||
   import.meta.env.VITE_ENABLE_SOCKET_IO !== 'false';
 
+export interface ChannelMember {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarColor: string;
+  avatarUrl?: string | null;
+  fileIcon: string;
+  status: string;
+  bio: string;
+}
+
 interface SocketContextType {
   socket: Socket | null;
   isConnected: boolean;
   onlineUsers: OnlineUser[];
+  onlineUserIds: Set<string>;
+  channelMembers: ChannelMember[];
 }
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
@@ -20,6 +33,8 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
+  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(new Set());
+  const [channelMembers, setChannelMembers] = useState<ChannelMember[]>([]);
 
   useEffect(() => {
     if (!socketEnabled) return;
@@ -69,7 +84,18 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
 
     s.on('presence:update', (data: { onlineUsers: OnlineUser[] }) => {
-      setOnlineUsers(data.onlineUsers || []);
+      const list = data.onlineUsers || [];
+      setOnlineUsers(list);
+      setOnlineUserIds(new Set(list.map((u) => u.id)));
+    });
+
+    s.on('presence:sync', (data: { onlineUserIds: string[]; members: ChannelMember[] }) => {
+      if (Array.isArray(data.onlineUserIds)) {
+        setOnlineUserIds(new Set(data.onlineUserIds));
+      }
+      if (Array.isArray(data.members)) {
+        setChannelMembers(data.members);
+      }
     });
 
     setSocket(s);
@@ -80,7 +106,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [user?.id, token]);
 
   return (
-    <SocketContext.Provider value={{ socket, isConnected, onlineUsers }}>
+    <SocketContext.Provider value={{ socket, isConnected, onlineUsers, onlineUserIds, channelMembers }}>
       {children}
     </SocketContext.Provider>
   );

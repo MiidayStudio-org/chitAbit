@@ -3,21 +3,36 @@ import {
   Send,
   Paperclip,
   Code2,
-  Sparkles,
   X,
   File,
   Loader2,
   Terminal,
   Reply,
+  BellOff,
+  Clock,
+  Sticker,
+  Bold,
+  Italic,
+  Strikethrough,
+  EyeOff,
+  Link2,
+  BarChart3,
+  PauseCircle,
 } from 'lucide-react';
-import { Message } from '../../types';
+import { Message, User } from '../../types';
 import { getStoredSettings } from '../../utils/settingsStore';
+import { uploadFileChunked } from '../../utils/chunkedUpload';
+import { VoiceVideoRecorder, VoiceNotePayload } from './VoiceVideoRecorder';
+import { StickerPicker } from './StickerPicker';
 
 export interface EditorInputBarProps {
   onSendMessage: (
     content: string,
     attachment?: { url: string; type: string; name: string; size: number }
   ) => void;
+  onScheduleMessage?: (content: string, sendAt: number, isSilent: boolean) => Promise<void>;
+  onOpenPollModal?: () => void;
+  mentionUsers?: User[];
   onTyping: (isTyping: boolean) => void;
   onUpdateDraft?: (text: string, cursorPos?: number) => void;
   onClearDraft?: () => void;
@@ -30,6 +45,7 @@ export interface EditorInputBarProps {
 }
 
 const COMMAND_HINTS = [
+  { cmd: '/poll', desc: 'Create a Poll or Quiz in this chat' },
   { cmd: '/code', desc: 'Insert a syntax-highlighted code block' },
   { cmd: '/shrug', desc: 'Append ¯\\_(ツ)_/¯ to your message' },
   { cmd: '/devbot', desc: 'Ask DevBot AI a coding question' },
@@ -41,6 +57,9 @@ const COMMAND_HINTS = [
 
 export const EditorInputBar: React.FC<EditorInputBarProps> = ({
   onSendMessage,
+  onScheduleMessage,
+  onOpenPollModal,
+  mentionUsers = [],
   onTyping,
   onUpdateDraft,
   onClearDraft,
@@ -52,6 +71,16 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
 }) => {
   const [text, setText] = useState('');
   const [showCommands, setShowCommands] = useState(false);
+  const [showStickers, setShowStickers] = useState(false);
+  const [isSilent, setIsSilent] = useState(false);
+  const [showSchedulePicker, setShowSchedulePicker] = useState(false);
+  const [scheduleDatetime, setScheduleDatetime] = useState('');
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [compressMedia, setCompressMedia] = useState<boolean>(true);
+  const [mediaTtlSec, setMediaTtlSec] = useState<number>(0);
+  const [showSendMenu, setShowSendMenu] = useState<boolean>(false);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const sendLongPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendingAttachment, setPendingAttachment] = useState<{
     url: string;
     type: string;
@@ -157,7 +186,17 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
     const trimmed = text.trim();
     if ((!trimmed && !pendingAttachment) || pendingAttachment?.isUploading) return;
 
+    if (trimmed === '/poll' && onOpenPollModal) {
+      setText('');
+      setShowCommands(false);
+      onOpenPollModal();
+      return;
+    }
+
     let finalMessage = trimmed || (pendingAttachment ? `[Shared file: ${pendingAttachment.name}]` : '');
+    if (pendingAttachment && mediaTtlSec > 0) {
+      finalMessage = `__TTL__:${mediaTtlSec}:${finalMessage}`;
+    }
 
     if (finalMessage === '/shrug') {
       finalMessage = '¯\\_(ツ)_/¯';
@@ -165,6 +204,10 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
       finalMessage = `${finalMessage.slice(7)} ¯\\_(ツ)_/¯`;
     } else if (finalMessage.startsWith('/devbot ')) {
       finalMessage = `/ask ${finalMessage.slice(8)}`;
+    }
+
+    if (isSilent && !finalMessage.startsWith('/')) {
+      finalMessage = `__SILENT__:${finalMessage}`;
     }
 
     if (replyingTo && !finalMessage.startsWith('/')) {
@@ -186,6 +229,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
 
     setText('');
     setPendingAttachment(null);
+    setMediaTtlSec(0);
     setShowCommands(false);
     onCancelReply?.();
     onTyping(false);
@@ -232,14 +276,13 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      setUploadError('File exceeds 10MB limit');
-      setTimeout(() => setUploadError(null), 4000);
-      return;
-    }
-
+    const proTier = localStorage.getItem('chitabit_pro_storage') === 'true';
     setUploadError(null);
-    const isImage = file.type.startsWith('image/');
+    setUploadProgress(0);
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+
+    const isImage = file.type.startsWith('image/') && compressMedia;
     setPendingAttachment({
       url: '',
       type: isImage ? 'image' : 'file',
@@ -249,22 +292,20 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
     });
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      const result = await uploadFileChunked(
+        file,
+        proTier,
+        (prog) => {
+          setUploadProgress(prog.percent);
+        },
+        controller.signal
+      );
 
       setPendingAttachment({
-        url: data.url,
-        type: data.type || (isImage ? 'image' : 'file'),
-        name: data.name || file.name,
-        size: data.size || file.size,
+        url: result.url,
+        type: compressMedia ? result.type : 'file',
+        name: result.name,
+        size: result.size,
         isUploading: false,
       });
     } catch (err) {
@@ -275,6 +316,44 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
+  };
+
+  const handleVoiceOrVideoSend = async (payload: VoiceNotePayload) => {
+    const ext = payload.kind === 'video_note' ? 'webm' : 'webm';
+    const file = new window.File([payload.blob], `${payload.kind}_${Date.now()}.${ext}`, {
+      type: payload.blob.type || 'audio/webm',
+    });
+    try {
+      const result = await uploadFileChunked(file, false, () => {});
+      const marker =
+        payload.kind === 'voice'
+          ? `__VOICE__:${payload.durationSec}:${JSON.stringify(payload.waveform)}`
+          : `__VIDEO_NOTE__:${payload.durationSec}`;
+      onSendMessage(marker, {
+        url: result.url,
+        type: 'file',
+        name: result.name,
+        size: result.size,
+      });
+    } catch {
+      setUploadError('Failed to send voice/video note');
+      setTimeout(() => setUploadError(null), 3000);
+    }
+  };
+
+  const handleScheduleSubmit = async () => {
+    const trimmed = text.trim();
+    if (!trimmed || !scheduleDatetime || !onScheduleMessage) return;
+    const sendAt = new Date(scheduleDatetime).getTime();
+    if (Number.isNaN(sendAt) || sendAt <= Date.now()) {
+      setUploadError('Select a future date/time to schedule');
+      setTimeout(() => setUploadError(null), 3000);
+      return;
+    }
+    await onScheduleMessage(trimmed, sendAt, isSilent);
+    setText('');
+    setShowSchedulePicker(false);
+    setScheduleDatetime('');
   };
 
   const displayTarget = targetName.startsWith('#') || targetName.startsWith('@')
@@ -349,7 +428,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
 
       {/* Pending Attachment Preview */}
       {pendingAttachment && (
-        <div className="mb-2 px-3.5 py-2 rounded-xl bg-[#12141B] border border-white/10 flex items-center justify-between text-xs">
+        <div className="mb-2 px-3.5 py-2 rounded-xl bg-[#12141B] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2.5 truncate">
             {pendingAttachment.isUploading ? (
               <Loader2 className="w-4 h-4 animate-spin text-[#00F0FF]" />
@@ -361,18 +440,121 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
               ({Math.round(pendingAttachment.size / 1024)} KB)
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setPendingAttachment(null)}
-            className="text-[#6B7280] hover:text-red-400 cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCompressMedia((prev) => !prev)}
+              className="px-2 py-0.5 rounded bg-[#181825] border border-[#313244] text-[10px] font-vscode-code text-[#89b4fa] cursor-pointer"
+              title="Toggle Compressed vs Original File"
+            >
+              {compressMedia ? 'Compressed' : 'Original'}
+            </button>
+            <select
+              value={mediaTtlSec}
+              onChange={(e) => setMediaTtlSec(Number(e.target.value))}
+              title="Media self-destruct timer"
+              className="bg-[#181825] border border-[#313244] rounded px-1.5 py-0.5 text-[10px] font-vscode-code text-[#f9e2af] outline-none"
+            >
+              <option value={0}>TTL: Off</option>
+              <option value={5}>5s</option>
+              <option value={15}>15s</option>
+              <option value={60}>1m</option>
+            </select>
+            {pendingAttachment.isUploading && (
+              <button
+                type="button"
+                onClick={() => uploadAbortRef.current?.abort()}
+                title="Pause / Cancel Upload"
+                className="text-[#f9e2af] hover:text-[#f38ba8] cursor-pointer"
+              >
+                <PauseCircle className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                uploadAbortRef.current?.abort();
+                setPendingAttachment(null);
+              }}
+              className="text-[#6B7280] hover:text-red-400 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
+      {/* @mention Autocomplete Popup */}
+      {(() => {
+        const mentionMatch = text.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/);
+        if (!mentionMatch || mentionUsers.length === 0) return null;
+        const mq = mentionMatch[1].toLowerCase();
+        const filtered = mentionUsers
+          .filter((u) => u.username.toLowerCase().includes(mq))
+          .slice(0, 5);
+        if (filtered.length === 0) return null;
+        return (
+          <div className="mb-1.5 rounded-lg bg-[#181825] border border-[#313244] shadow-xl p-1 flex flex-wrap gap-1">
+            {filtered.map((u) => (
+              <button
+                key={`mention-${u.id}`}
+                type="button"
+                onClick={() => {
+                  setText((prev) => prev.replace(/@([a-zA-Z0-9_-]*)$/, `@${u.username} `));
+                  textareaRef.current?.focus();
+                }}
+                className="px-2 py-1 rounded bg-[#11111b] hover:bg-[#313244] text-xs font-vscode-code text-[#cba6f7] cursor-pointer"
+              >
+                @{u.username}
+              </button>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* Sharp VS Code-Styled Rectangular Composer */}
       <div className="rounded-lg bg-[#181825] border border-[#313244] focus-within:border-[#cba6f7] transition-colors">
+        {/* Compact Rich Formatting Toolbar */}
+        <div className="px-2.5 pt-1.5 pb-1 flex items-center gap-1 border-b border-[#313244]/40 text-[#a6adc8]">
+          {[
+            { icon: <Bold className="w-3 h-3" />, wrap: ['**', '**'], title: 'Bold' },
+            { icon: <Italic className="w-3 h-3" />, wrap: ['*', '*'], title: 'Italic' },
+            { icon: <Code2 className="w-3 h-3" />, wrap: ['`', '`'], title: 'Monospace' },
+            { icon: <Strikethrough className="w-3 h-3" />, wrap: ['~~', '~~'], title: 'Strikethrough' },
+            { icon: <EyeOff className="w-3 h-3" />, wrap: ['||', '||'], title: 'Spoiler' },
+            { icon: <Link2 className="w-3 h-3" />, wrap: ['[', '](https://)'], title: 'Hyperlink' },
+          ].map((fmt) => (
+            <button
+              key={fmt.title}
+              type="button"
+              title={fmt.title}
+              onClick={() => {
+                const el = textareaRef.current;
+                if (!el) return;
+                const start = el.selectionStart ?? text.length;
+                const end = el.selectionEnd ?? text.length;
+                const selected = text.slice(start, end) || 'text';
+                const next = `${text.slice(0, start)}${fmt.wrap[0]}${selected}${fmt.wrap[1]}${text.slice(end)}`;
+                setText(next);
+                el.focus();
+              }}
+              className="p-1 rounded hover:bg-[#313244]/60 hover:text-[#cdd6f4] cursor-pointer"
+            >
+              {fmt.icon}
+            </button>
+          ))}
+          {onOpenPollModal && (
+            <button
+              type="button"
+              onClick={onOpenPollModal}
+              title="Create Poll / Quiz (/poll)"
+              className="ml-auto px-2 py-0.5 rounded bg-[#11111b] border border-[#313244] text-[10px] font-vscode-code text-[#cba6f7] hover:bg-[#313244] flex items-center gap-1 cursor-pointer"
+            >
+              <BarChart3 className="w-3 h-3" />
+              <span>Poll</span>
+            </button>
+          )}
+        </div>
         <textarea
           ref={textareaRef}
           rows={1}
@@ -427,18 +609,105 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
             >
               <Terminal className="w-3.5 h-3.5" />
             </button>
+
+            <VoiceVideoRecorder onSendMedia={(payload) => void handleVoiceOrVideoSend(payload)} />
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowStickers((prev) => !prev)}
+                title="Developer Stickers"
+                className={`p-1.5 rounded transition-colors cursor-pointer ${
+                  showStickers
+                    ? 'bg-[#313244] text-[#cba6f7]'
+                    : 'text-[#a6adc8] hover:text-[#cba6f7] hover:bg-[#313244]/60'
+                }`}
+              >
+                <Sticker className="w-3.5 h-3.5" />
+              </button>
+              {showStickers && (
+                <StickerPicker
+                  onSelectSticker={(payload) => onSendMessage(payload)}
+                  onClose={() => setShowStickers(false)}
+                />
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsSilent((prev) => !prev)}
+              title={isSilent ? 'Silent Send ON (no notification sound)' : 'Send Silently'}
+              className={`p-1.5 rounded transition-colors cursor-pointer ${
+                isSilent
+                  ? 'bg-[#cba6f7]/20 text-[#cba6f7]'
+                  : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/60'
+              }`}
+            >
+              <BellOff className="w-3.5 h-3.5" />
+            </button>
+
+            {onScheduleMessage && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowSchedulePicker((prev) => !prev)}
+                  title="Schedule Message"
+                  className={`p-1.5 rounded transition-colors cursor-pointer ${
+                    showSchedulePicker
+                      ? 'bg-[#cba6f7]/20 text-[#cba6f7]'
+                      : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/60'
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                </button>
+                {showSchedulePicker && (
+                  <div className="absolute bottom-full left-0 mb-2 p-3 bg-[#181825] border border-[#313244] rounded-lg shadow-2xl z-30 w-64 space-y-2">
+                    <div className="text-[11px] font-semibold text-[#cdd6f4]">Schedule Message</div>
+                    <input
+                      type="datetime-local"
+                      value={scheduleDatetime}
+                      onChange={(e) => setScheduleDatetime(e.target.value)}
+                      className="w-full bg-[#11111b] border border-[#313244] rounded px-2 py-1 text-xs text-[#cdd6f4] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleScheduleSubmit()}
+                      className="w-full py-1 rounded bg-[#cba6f7] text-[#11111b] text-xs font-semibold cursor-pointer"
+                    >
+                      Schedule Send
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {pendingAttachment?.isUploading && (
+              <span className="ml-2 text-[10px] font-vscode-code text-[#cba6f7]">
+                Uploading {uploadProgress}%
+              </span>
+            )}
           </div>
 
-          {/* Right: Subtle Enter-to-send hint + Crisp Rectangular Send Button */}
-          <div className="flex items-center gap-2.5">
+          {/* Right: Subtle Enter-to-send hint + Crisp Rectangular Send Button (Right-click for Silent/Schedule) */}
+          <div className="relative flex items-center gap-2.5">
             <span className="hidden sm:inline text-[11px] text-[#6c7086] font-vscode-ui select-none">
               {appSettings['chat.sendOnEnter'] ? 'Enter to send' : 'Ctrl+Enter to send'}
             </span>
             <button
               type="button"
               onClick={handleSend}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setShowSendMenu((prev) => !prev);
+              }}
+              onMouseDown={() => {
+                sendLongPressRef.current = setTimeout(() => setShowSendMenu(true), 500);
+              }}
+              onMouseUp={() => {
+                if (sendLongPressRef.current) clearTimeout(sendLongPressRef.current);
+              }}
               disabled={!canSend}
-              title={appSettings['chat.sendOnEnter'] ? 'Send (Enter)' : 'Send (Ctrl+Enter)'}
+              title="Send (Right-click or hold for Silent / Schedule)"
               className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 canSend
                   ? 'bg-[#cba6f7] text-[#11111b] hover:brightness-110 cursor-pointer'
@@ -448,6 +717,50 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
               <span>Send</span>
               <Send className="w-3 h-3" />
             </button>
+
+            {showSendMenu && (
+              <div className="absolute bottom-full right-0 mb-2 w-48 rounded-lg bg-[#181825] border border-[#313244] shadow-2xl py-1 z-40 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSilent(true);
+                    setShowSendMenu(false);
+                    if (text.trim() || pendingAttachment?.url) {
+                      onSendMessage(
+                        `__SILENT__:${text.trim()}`,
+                        pendingAttachment?.url
+                          ? {
+                              url: pendingAttachment.url,
+                              type: pendingAttachment.type,
+                              name: pendingAttachment.name,
+                              size: pendingAttachment.size,
+                            }
+                          : undefined
+                      );
+                      setText('');
+                      setPendingAttachment(null);
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-[#313244] text-[#cdd6f4] flex items-center gap-2 cursor-pointer"
+                >
+                  <BellOff className="w-3.5 h-3.5 text-[#cba6f7]" />
+                  <span>Send Silently</span>
+                </button>
+                {onScheduleMessage && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSendMenu(false);
+                      setShowSchedulePicker(true);
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-[#313244] text-[#cdd6f4] flex items-center gap-2 cursor-pointer"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-[#89b4fa]" />
+                    <span>Schedule Message</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

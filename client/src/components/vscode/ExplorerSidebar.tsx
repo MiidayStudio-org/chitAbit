@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { User, ActiveChat, FriendRequest, Channel, OnlineUser, LastMessage } from '../../types';
 import { DualIdentityAvatar } from './DualIdentityAvatar';
 import { ProfileModalUser } from './UserProfileModal';
+import { DeveloperDiscoverySidebar } from './DeveloperDiscoverySidebar';
+import { useSocket } from '../../context/SocketContext';
 import {
   Files,
   Search,
@@ -14,6 +16,12 @@ import {
   Cpu,
   Check,
   X,
+  MapPin,
+  Users,
+  Plus,
+  Radio,
+  BellOff,
+  Archive,
 } from 'lucide-react';
 
 export interface ExplorerSidebarProps {
@@ -33,6 +41,7 @@ export interface ExplorerSidebarProps {
   onSelectChat: (chat: ActiveChat) => void;
   onCreateChannel?: () => void;
   onOpenCommandPalette?: () => void;
+  onOpenDeepSearch?: () => void;
   onOpenAddFriend: () => void;
   onRespondFriendRequest: (requestId: string, action: 'accept' | 'decline') => void;
   onRemoveFriend: (friendId: string) => void;
@@ -78,6 +87,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
   isSettingsOpen = false,
   onSelectChat,
   onOpenCommandPalette,
+  onOpenDeepSearch,
   onOpenAddFriend,
   onRespondFriendRequest,
   onOpenUserProfile,
@@ -87,11 +97,124 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
   const [isChannelsOpen, setIsChannelsOpen] = useState(true);
   const [isDmsOpen, setIsDmsOpen] = useState(true);
   const [isBotsOpen, setIsBotsOpen] = useState(true);
+  const [isGroupsOpen, setIsGroupsOpen] = useState(true);
+  const [isArchivedOpen, setIsArchivedOpen] = useState(false);
+  const [panelMode, setPanelMode] = useState<'explorer' | 'discovery'>('explorer');
+  const [chatFolder, setChatFolder] = useState<string>('all');
+  const [customFolders, setCustomFolders] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('chitabit_custom_folders');
+      return saved ? (JSON.parse(saved) as string[]) : ['Work'];
+    } catch {
+      return ['Work'];
+    }
+  });
+  const [mutedIds, setMutedIds] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem('chitabit_muted_chats');
+      return saved ? new Set(JSON.parse(saved) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+  const [archivedIds, setArchivedIds] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem('chitabit_archived_chats');
+      return saved ? new Set(JSON.parse(saved) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+  const [chatMenu, setChatMenu] = useState<{
+    x: number;
+    y: number;
+    id: string;
+    label: string;
+    chat: ActiveChat;
+  } | null>(null);
 
-  const onlineUserIds = useMemo(
-    () => new Set(onlineUsers.map((u) => u.id)),
-    [onlineUsers]
-  );
+  useEffect(() => {
+    if (!chatMenu) return;
+    const close = () => setChatMenu(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [chatMenu]);
+
+  const toggleMuteChat = (id: string) => {
+    setMutedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('chitabit_muted_chats', JSON.stringify(Array.from(next)));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleArchiveChat = (id: string) => {
+    setArchivedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('chitabit_archived_chats', JSON.stringify(Array.from(next)));
+      } catch {}
+      return next;
+    });
+  };
+  const [groups, setGroups] = useState<
+    Array<{
+      id: string;
+      name: string;
+      description: string;
+      invite_code: string;
+      is_broadcast: boolean;
+      member_count?: number;
+    }>
+  >([]);
+  const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupBroadcast, setNewGroupBroadcast] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/platform/groups')
+      .then((r) => r.json())
+      .then((d: { groups?: typeof groups }) => {
+        if (d.groups) setGroups(d.groups);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleCreateGroup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newGroupName.trim()) return;
+    try {
+      const res = await fetch('/api/platform/groups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newGroupName.trim(),
+          isBroadcast: newGroupBroadcast,
+        }),
+      });
+      const data = (await res.json()) as { group?: (typeof groups)[number] };
+      if (res.ok && data.group) {
+        setGroups((prev) => [data.group!, ...prev]);
+        setNewGroupName('');
+        setShowCreateGroup(false);
+      }
+    } catch {
+      // Ignore network errors
+    }
+  };
+
+  const { onlineUserIds: socketOnlineIds, channelMembers } = useSocket();
+  const onlineUserIds = useMemo(() => {
+    const merged = new Set(socketOnlineIds);
+    onlineUsers.forEach((u) => merged.add(u.id));
+    return merged;
+  }, [socketOnlineIds, onlineUsers]);
 
   // Merge strictly the 4 channels
   const displayChannels = useMemo(() => {
@@ -113,54 +236,71 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
     return Array.from(map.values());
   }, [channels]);
 
-  // Direct Messages: @syntaxcoder13, @vikrant-choudhary + real friends
+  // Direct Messages: real registered members/friends + default handles synced to live presence
   const displayDirectMessages = useMemo(() => {
-    const list: {
-      id: string;
-      username: string;
-      displayName: string;
-      status: 'online' | 'offline';
-      fileIcon: string;
-      avatarUrl?: string | null;
-      bio?: string;
-    }[] = [
+    const byUsername = new Map<
+      string,
       {
+        id: string;
+        username: string;
+        displayName: string;
+        status: 'online' | 'offline';
+        fileIcon: string;
+        avatarUrl?: string | null;
+        bio?: string;
+      }
+    >();
+
+    channelMembers
+      .filter((m) => m.id !== currentUser?.id)
+      .forEach((m) => {
+        byUsername.set(m.username, {
+          id: m.id,
+          username: m.username,
+          displayName: m.displayName || m.username,
+          status: onlineUserIds.has(m.id) ? 'online' : 'offline',
+          fileIcon: m.fileIcon || 'ts',
+          avatarUrl: m.avatarUrl || null,
+          bio: m.bio,
+        });
+      });
+
+    friends.forEach((f) => {
+      if (f.id === currentUser?.id) return;
+      byUsername.set(f.username, {
+        id: f.id,
+        username: f.username,
+        displayName: f.displayName || f.username,
+        status: onlineUserIds.has(f.id) ? 'online' : 'offline',
+        fileIcon: f.fileIcon || 'ts',
+        avatarUrl: f.avatarUrl || null,
+        bio: f.bio,
+      });
+    });
+
+    if (byUsername.size === 0) {
+      byUsername.set('syntaxcoder13', {
         id: 'syntaxcoder13',
         username: 'syntaxcoder13',
         displayName: 'syntaxcoder13',
-        status: 'online',
+        status: onlineUserIds.has('syntaxcoder13') ? 'online' : 'offline',
         fileIcon: 'ts',
         avatarUrl: null,
         bio: 'Full-stack TypeScript & Systems Engineer',
-      },
-      {
+      });
+      byUsername.set('vikrant-choudhary', {
         id: 'vikrant-choudhary',
         username: 'vikrant-choudhary',
         displayName: 'vikrant-choudhary',
-        status: 'offline',
+        status: onlineUserIds.has('vikrant-choudhary') ? 'online' : 'offline',
         fileIcon: 'py',
         avatarUrl: null,
         bio: 'Backend & Distributed Architecture',
-      },
-    ];
+      });
+    }
 
-    friends.forEach((f) => {
-      if (f.username !== 'syntaxcoder13' && f.username !== 'vikrant-choudhary') {
-        const isOnline = onlineUserIds.has(f.id) || f.status === 'Online';
-        list.push({
-          id: f.id,
-          username: f.username,
-          displayName: f.displayName || f.username,
-          status: isOnline ? 'online' : 'offline',
-          fileIcon: f.fileIcon || 'ts',
-          avatarUrl: f.avatarUrl || null,
-          bio: f.bio,
-        });
-      }
-    });
-
-    return list;
-  }, [friends, onlineUserIds]);
+    return Array.from(byUsername.values());
+  }, [channelMembers, friends, currentUser?.id, onlineUserIds]);
 
   const incomingRequests = friendRequests.filter((r) => r.status === 'pending');
 
@@ -206,6 +346,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="Explorer"
             onClick={() => {
+              setPanelMode('explorer');
               if (isSettingsOpen || isSavedMessagesActive) {
                 onSelectChat({
                   type: 'channel',
@@ -217,7 +358,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
               }
             }}
             className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
-              isExplorerActive
+              panelMode === 'explorer' && isExplorerActive
                 ? 'border-[#cba6f7] text-[#cdd6f4]'
                 : 'border-transparent text-[#6c7086] hover:text-[#cdd6f4]'
             }`}
@@ -225,11 +366,11 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             <Files className="w-5 h-5" />
           </button>
 
-          {/* Global Search (Search) */}
+          {/* Deep Search (Search) */}
           <button
             type="button"
-            title="Global Search (Ctrl+K)"
-            onClick={onOpenCommandPalette}
+            title="Deep Search (Ctrl+Shift+F)"
+            onClick={onOpenDeepSearch || onOpenCommandPalette}
             className="w-full h-11 flex items-center justify-center border-l-2 border-transparent text-[#6c7086] hover:text-[#cdd6f4] transition-colors cursor-pointer"
           >
             <Search className="w-5 h-5" />
@@ -239,7 +380,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
           <button
             type="button"
             title="Saved Messages"
-            onClick={handleOpenSavedMessages}
+            onClick={() => {
+              setPanelMode('explorer');
+              handleOpenSavedMessages();
+            }}
             className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
               isSavedMessagesActive
                 ? 'border-[#cba6f7] text-[#cba6f7]'
@@ -247,6 +391,20 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             }`}
           >
             <Bookmark className="w-5 h-5" />
+          </button>
+
+          {/* Developer Discovery (MapPin) */}
+          <button
+            type="button"
+            title="Developer Discovery (By City)"
+            onClick={() => setPanelMode((prev) => (prev === 'discovery' ? 'explorer' : 'discovery'))}
+            className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
+              panelMode === 'discovery'
+                ? 'border-[#cba6f7] text-[#cba6f7]'
+                : 'border-transparent text-[#6c7086] hover:text-[#cdd6f4]'
+            }`}
+          >
+            <MapPin className="w-5 h-5" />
           </button>
         </div>
 
@@ -293,7 +451,13 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
         </div>
       </nav>
 
-      {/* 2. EXPLORER TREE SIDEBAR (240px, #181825) */}
+      {/* 2. EXPLORER TREE SIDEBAR OR DEVELOPER DISCOVERY (240px, #181825) */}
+      {panelMode === 'discovery' ? (
+        <DeveloperDiscoverySidebar
+          onSelectChat={onSelectChat}
+          onOpenUserProfile={(u) => onOpenUserProfile?.(u)}
+        />
+      ) : (
       <aside
         aria-label="Explorer Tree"
         className="w-[240px] flex-shrink-0 bg-[#181825] text-[#cdd6f4] border-r border-[#313244] flex flex-col h-full font-vscode-ui"
@@ -319,6 +483,47 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             className="p-1 text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244] rounded-sm transition-colors cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Custom Chat Folders Filter Strip */}
+        <div className="px-2 py-1.5 border-b border-[#313244] flex items-center gap-1 overflow-x-auto no-scrollbar bg-[#11111b]/60">
+          {[
+            { id: 'all', label: 'All' },
+            { id: 'channels', label: 'Channels' },
+            { id: 'dms', label: 'DMs' },
+            { id: 'groups', label: 'Groups' },
+            ...customFolders.map((cf) => ({ id: `custom:${cf}`, label: cf })),
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setChatFolder(f.id)}
+              className={`px-2 py-0.5 rounded text-[10.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                chatFolder === f.id
+                  ? 'bg-[#313244] text-[#cba6f7]'
+                  : 'text-[#6c7086] hover:text-[#cdd6f4]'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            title="Add Custom Folder"
+            onClick={() => {
+              const name = window.prompt('New folder name:');
+              if (name && name.trim()) {
+                const next = [...customFolders, name.trim().slice(0, 12)];
+                setCustomFolders(next);
+                try {
+                  localStorage.setItem('chitabit_custom_folders', JSON.stringify(next));
+                } catch {}
+              }
+            }}
+            className="p-0.5 rounded text-[#6c7086] hover:text-[#cba6f7] cursor-pointer flex-shrink-0"
+          >
+            <Plus className="w-3 h-3" />
           </button>
         </div>
 
@@ -381,6 +586,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             {isWorkspaceOpen && (
               <div className="ml-3 border-l border-[#313244]">
                 {/* Section 1: CHANNELS (4) */}
+                {(chatFolder === 'all' || chatFolder === 'channels') && (
                 <div>
                   <button
                     type="button"
@@ -397,17 +603,37 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
                   {isChannelsOpen && (
                     <div className="ml-3 border-l border-[#313244]">
-                      {displayChannels.map((ch) => {
+                      {displayChannels
+                        .filter((ch) => !archivedIds.has(`channel:${ch.id}`))
+                        .map((ch) => {
                         const isSelected =
                           !isSettingsOpen &&
                           activeChat?.type === 'channel' &&
                           activeChat.id === ch.id;
                         const unread = unreadCounts[ch.id] || 0;
                         const isTyping = Boolean(typingChannelIds?.has(ch.id));
+                        const isMuted = mutedIds.has(`channel:${ch.id}`);
 
                         return (
                           <button
                             key={ch.id}
+                            onContextMenu={(e) => {
+                              e.preventDefault();
+                              setChatMenu({
+                                x: e.clientX,
+                                y: e.clientY,
+                                id: `channel:${ch.id}`,
+                                label: `#${ch.name}.chat`,
+                                chat: {
+                                  type: 'channel',
+                                  id: ch.id,
+                                  name: ch.name,
+                                  displayName: `#${ch.name}`,
+                                  description: ch.description || undefined,
+                                  fileIcon: 'ts',
+                                },
+                              });
+                            }}
                             type="button"
                             onClick={() =>
                               onSelectChat({
@@ -442,6 +668,9 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                             </span>
 
                             <span className="flex items-center gap-1 flex-shrink-0">
+                              {isMuted && (
+                                <BellOff className="w-3 h-3 text-[#6c7086]" />
+                              )}
                               {isTyping && (
                                 <span className="w-1.5 h-1.5 rounded-full bg-[#a6e3a1] animate-pulse" />
                               )}
@@ -457,8 +686,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Section 2: DIRECT MESSAGES */}
+                {(chatFolder === 'all' || chatFolder === 'dms') && (
                 <div className="mt-1">
                   <button
                     type="button"
@@ -475,7 +706,9 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
                   {isDmsOpen && (
                     <div className="ml-3 border-l border-[#313244]">
-                      {displayDirectMessages.map((dm) => {
+                      {displayDirectMessages
+                        .filter((dm) => !archivedIds.has(`dm:${dm.id}`))
+                        .map((dm) => {
                         const isSelected =
                           !isSettingsOpen &&
                           activeChat?.type === 'dm' &&
@@ -484,10 +717,28 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                         const isTyping =
                           Boolean(typingUserIds?.has(dm.id)) ||
                           Boolean(typingUserIds?.has(dm.username));
+                        const isMuted = mutedIds.has(`dm:${dm.id}`);
 
                         return (
                           <div
                             key={dm.id}
+                            onContextMenu={(e) => {
+                              e.preventDefault();
+                              setChatMenu({
+                                x: e.clientX,
+                                y: e.clientY,
+                                id: `dm:${dm.id}`,
+                                label: `@${dm.username}`,
+                                chat: {
+                                  type: 'dm',
+                                  id: dm.id,
+                                  name: dm.username,
+                                  displayName: `@${dm.username}`,
+                                  fileIcon: dm.fileIcon,
+                                  avatarUrl: dm.avatarUrl,
+                                },
+                              });
+                            }}
                             onClick={() =>
                               onSelectChat({
                                 type: 'dm',
@@ -544,6 +795,9 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                             </div>
 
                             <span className="flex items-center gap-1 flex-shrink-0">
+                              {isMuted && (
+                                <BellOff className="w-3 h-3 text-[#6c7086]" />
+                              )}
                               {isTyping && (
                                 <span className="text-[10px] text-[#a6e3a1]">...</span>
                               )}
@@ -559,6 +813,109 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     </div>
                   )}
                 </div>
+                )}
+
+                {/* Section 2b: GROUPS & BROADCAST CHANNELS */}
+                {(chatFolder === 'all' || chatFolder === 'groups') && (
+                  <div className="mt-1">
+                    <div className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#a6adc8] hover:bg-[#313244]/40">
+                      <button
+                        type="button"
+                        onClick={() => setIsGroupsOpen((prev) => !prev)}
+                        className="flex items-center gap-1 cursor-pointer flex-1 text-left"
+                      >
+                        {isGroupsOpen ? (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        )}
+                        <span>GROUPS ({groups.length})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateGroup((prev) => !prev)}
+                        title="Create Group (up to 100) or Broadcast Channel"
+                        className="p-0.5 hover:text-[#cba6f7] cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    {showCreateGroup && (
+                      <form onSubmit={(e) => void handleCreateGroup(e)} className="mx-2 my-1 p-2 bg-[#11111b] border border-[#313244] space-y-1.5">
+                        <input
+                          type="text"
+                          value={newGroupName}
+                          onChange={(e) => setNewGroupName(e.target.value)}
+                          placeholder="Group / Broadcast name..."
+                          className="w-full bg-[#181825] border border-[#313244] px-2 py-1 text-[11px] text-[#cdd6f4] outline-none focus:border-[#cba6f7]"
+                        />
+                        <label className="flex items-center gap-1.5 text-[10px] text-[#a6adc8] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={newGroupBroadcast}
+                            onChange={(e) => setNewGroupBroadcast(e.target.checked)}
+                            className="accent-[#cba6f7]"
+                          />
+                          <span>One-way Broadcast Channel</span>
+                        </label>
+                        <button
+                          type="submit"
+                          className="w-full py-1 bg-[#cba6f7] text-[#11111b] text-[11px] font-semibold cursor-pointer"
+                        >
+                          Create
+                        </button>
+                      </form>
+                    )}
+
+                    {isGroupsOpen && (
+                      <div className="ml-3 border-l border-[#313244]">
+                        {groups.length === 0 ? (
+                          <div className="px-2.5 py-1 text-[11px] text-[#6c7086] italic">
+                            No groups yet (+ to create)
+                          </div>
+                        ) : (
+                          groups.map((grp) => {
+                            const isSelected = !isSettingsOpen && activeChat?.id === grp.id;
+                            return (
+                              <button
+                                key={grp.id}
+                                type="button"
+                                onClick={() =>
+                                  onSelectChat({
+                                    type: 'channel',
+                                    id: grp.id,
+                                    name: grp.name,
+                                    displayName: grp.name,
+                                    description: `${grp.is_broadcast ? 'Broadcast Channel' : 'Group (max 100)'} • Invite: ${grp.invite_code}`,
+                                    fileIcon: grp.is_broadcast ? 'md' : 'ts',
+                                  })
+                                }
+                                className={`w-full px-2.5 py-1 flex items-center justify-between text-[12.5px] font-vscode-code cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-[#313244] text-[#cdd6f4]'
+                                    : 'text-[#a6adc8] hover:bg-[#313244]/50 hover:text-[#cdd6f4]'
+                                }`}
+                              >
+                                <span className="flex items-center gap-1.5 truncate">
+                                  {grp.is_broadcast ? (
+                                    <Radio className="w-3.5 h-3.5 text-[#f9e2af] flex-shrink-0" />
+                                  ) : (
+                                    <Users className="w-3.5 h-3.5 text-[#89b4fa] flex-shrink-0" />
+                                  )}
+                                  <span className="truncate">{grp.name}</span>
+                                </span>
+                                <span className="text-[10px] text-[#6c7086]">
+                                  {grp.member_count || 1}
+                                </span>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Section 3: BOTS & AI */}
                 <div className="mt-1">
@@ -608,11 +965,85 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     </div>
                   )}
                 </div>
+
+                {/* COLLAPSIBLE ARCHIVED FOLDER */}
+                {archivedIds.size > 0 && (
+                  <div className="mt-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsArchivedOpen((prev) => !prev)}
+                      className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+                    >
+                      {isArchivedOpen ? (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      )}
+                      <Archive className="w-3 h-3 mr-0.5" />
+                      <span>ARCHIVED ({archivedIds.size})</span>
+                    </button>
+                    {isArchivedOpen && (
+                      <div className="ml-3 border-l border-[#313244] space-y-0.5">
+                        {Array.from(archivedIds).map((archId) => (
+                          <div
+                            key={`arch-${archId}`}
+                            className="px-2.5 py-1 flex items-center justify-between text-[12px] font-vscode-code text-[#6c7086] hover:text-[#cdd6f4]"
+                          >
+                            <span className="truncate">{archId}</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleArchiveChat(archId)}
+                              className="text-[10px] text-[#89b4fa] hover:underline cursor-pointer"
+                            >
+                              Restore
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
+
+        {/* Right-click Chat Context Menu (Mute / Archive) */}
+        {chatMenu && (
+          <div
+            style={{ top: chatMenu.y, left: chatMenu.x }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed z-50 w-44 rounded-lg bg-[#181825] border border-[#313244] shadow-2xl py-1 text-xs text-[#cdd6f4]"
+          >
+            <div className="px-3 py-1 text-[10px] font-vscode-code text-[#6c7086] truncate border-b border-[#313244]">
+              {chatMenu.label}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                toggleMuteChat(chatMenu.id);
+                setChatMenu(null);
+              }}
+              className="w-full px-3 py-2 text-left hover:bg-[#313244] flex items-center gap-2 cursor-pointer"
+            >
+              <BellOff className="w-3.5 h-3.5 text-[#f9e2af]" />
+              <span>{mutedIds.has(chatMenu.id) ? 'Unmute Notifications' : 'Mute Notifications'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                toggleArchiveChat(chatMenu.id);
+                setChatMenu(null);
+              }}
+              className="w-full px-3 py-2 text-left hover:bg-[#313244] flex items-center gap-2 cursor-pointer"
+            >
+              <Archive className="w-3.5 h-3.5 text-[#89b4fa]" />
+              <span>{archivedIds.has(chatMenu.id) ? 'Unarchive Chat' : 'Archive Chat'}</span>
+            </button>
+          </div>
+        )}
       </aside>
+      )}
     </div>
   );
 };

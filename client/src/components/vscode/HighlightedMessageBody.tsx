@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import ReactMarkdown, { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { parseMessageLanguageAndContent } from '../../utils/shikiHighlighter';
@@ -10,8 +10,54 @@ export interface HighlightedMessageBodyProps {
   theme?: string;
   highlightAllMessages?: boolean;
   onAskBot?: (query: string) => void;
+  onHashtagClick?: (hashtag: string) => void;
   isDraft?: boolean;
   isLightMode?: boolean;
+}
+
+const SpoilerToken: React.FC<{ text: string }> = ({ text }) => {
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.stopPropagation();
+        setRevealed((prev) => !prev);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setRevealed((prev) => !prev);
+        }
+      }}
+      title={revealed ? 'Click to hide spoiler' : 'Click to reveal spoiler'}
+      className={`px-1 rounded cursor-pointer transition-all select-none ${
+        revealed
+          ? 'bg-[#313244]/70 text-[#cdd6f4]'
+          : 'bg-[#45475a] text-transparent blur-[4px] hover:blur-[2px]'
+      }`}
+    >
+      {text}
+    </span>
+  );
+};
+
+function preprocessSpoilersAndHashtags(input: string): string {
+  // Split by fenced code blocks and inline code so we never alter code syntax
+  const parts = input.split(/(```[\s\S]*?```|`[^`]+`)/g);
+  return parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part;
+      let out = part.replace(/\|\|([^|\n]+)\|\|/g, (_, inner: string) => {
+        return `[${inner}](spoiler://${encodeURIComponent(inner)})`;
+      });
+      out = out.replace(/(^|\s)#([a-zA-Z0-9_]{2,32})\b/g, (_, prefix: string, tag: string) => {
+        return `${prefix}[#${tag}](hashtag://${encodeURIComponent(tag)})`;
+      });
+      return out;
+    })
+    .join('');
 }
 
 export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
@@ -19,12 +65,18 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
   messageLanguage = 'typescript',
   theme = 'dark-plus',
   onAskBot,
+  onHashtagClick,
   isDraft = false,
   isLightMode = false,
 }) => {
   const { content: cleanContent } = useMemo(
     () => parseMessageLanguageAndContent(rawContent, messageLanguage),
     [rawContent, messageLanguage]
+  );
+
+  const processedContent = useMemo(
+    () => preprocessSpoilersAndHashtags(cleanContent),
+    [cleanContent]
   );
 
   const markdownComponents: Components = useMemo(
@@ -53,6 +105,25 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
         );
       },
       a({ href, children }) {
+        if (href?.startsWith('spoiler://')) {
+          const decoded = decodeURIComponent(href.slice('spoiler://'.length));
+          return <SpoilerToken text={decoded} />;
+        }
+        if (href?.startsWith('hashtag://')) {
+          const tag = decodeURIComponent(href.slice('hashtag://'.length));
+          return (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onHashtagClick?.(`#${tag}`);
+              }}
+              className="text-[#cba6f7] hover:underline font-vscode-code cursor-pointer"
+            >
+              #{tag}
+            </button>
+          );
+        }
         return (
           <a
             href={href}
@@ -93,13 +164,13 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
         return <strong className="font-bold text-white">{children}</strong>;
       },
     }),
-    [onAskBot, isLightMode, theme]
+    [onAskBot, onHashtagClick, isLightMode, theme]
   );
 
   return (
     <div className="text-[13px] leading-relaxed break-words text-[#cdd6f4] font-vscode-ui">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-        {cleanContent}
+        {processedContent}
       </ReactMarkdown>
       {isDraft && (
         <span className="inline-block w-1.5 h-3.5 bg-[#cba6f7] animate-pulse align-middle ml-0.5" />

@@ -14,6 +14,7 @@ import usersRoutes from './routes/users.js';
 import friendsRoutes from './routes/friends.js';
 import uploadRoutes from './routes/upload.js';
 import mediaRoutes from './routes/media.js';
+import platformRoutes, { startScheduledMessageDispatcher } from './routes/platform.js';
 import { registerChatHandlers } from './sockets/chatHandler.js';
 import { getJwtSecret } from './middleware/auth.js';
 import { seedChatDatabase } from './db/index.js';
@@ -58,7 +59,7 @@ app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '100kb' }));
 
 // Uploaded files are user content: never let the browser run them as a page.
-const INLINE_IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp']);
+const INLINE_IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.webm', '.ogg', '.mp3', '.mp4', '.wav']);
 app.use(
   '/uploads',
   express.static(uploadsDir, {
@@ -82,6 +83,7 @@ app.use('/api/users', usersRoutes);
 app.use('/api/friends', friendsRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/media', mediaRoutes);
+app.use('/api/platform', platformRoutes);
 
 // Status / Health Check
 app.get('/api/health', (_req, res) => {
@@ -113,6 +115,7 @@ const PORT = process.env.PORT || 3001;
 // Only listen if not imported by tests
 if (process.env.NODE_ENV !== 'test') {
   await seedChatDatabase();
+  startScheduledMessageDispatcher(io);
   server.listen(PORT, () => {
     console.log(`[Server] ChatAbit backend running on http://localhost:${PORT}`);
     console.log(`[Server] DevBot status: ${process.env.GEMINI_API_KEY ? 'Live Gemini AI' : 'Demo Mode (No API key found)'}`);

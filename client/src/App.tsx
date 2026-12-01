@@ -17,6 +17,17 @@ import { LoginModal } from './components/modals/LoginModal';
 import { DevBotComingSoon } from './components/vscode/DevBotComingSoon';
 import { InviteToast } from './components/vscode/InviteToast';
 import { UserProfileModal, ProfileModalUser } from './components/vscode/UserProfileModal';
+import { WebRTCCallPane, ActiveCallState } from './components/vscode/WebRTCCallPane';
+import { DeleteMessageModal } from './components/vscode/DeleteMessageModal';
+import { ForwardMessageModal } from './components/vscode/ForwardMessageModal';
+import { PollCreatorModal, PollCreatePayload } from './components/vscode/PollCreatorModal';
+import { MediaLightboxModal, MediaLightboxItem } from './components/vscode/MediaLightboxModal';
+import { DeepSearchModal, DeepSearchResult } from './components/vscode/DeepSearchModal';
+import {
+  getOrCreateIdentityKeyPair,
+  deriveSharedSecretKey,
+  encryptSecretText,
+} from './utils/secretCrypto';
 import {
   AlertCircle,
   Loader2,
@@ -32,6 +43,11 @@ import {
   Link2,
   Grid,
   ChevronRight,
+  Phone,
+  Video,
+  Radio,
+  Lock,
+  Shield,
 } from 'lucide-react';
 import { applyTheme } from './utils/themeRegistry';
 import {
@@ -73,7 +89,7 @@ function preservePendingMessages(history: Message[], previous: Message[], chat: 
 
 export const App: React.FC = () => {
   const { user, isLoading: isAuthLoading, logout, updateProfile } = useAuth();
-  const { socket, onlineUsers } = useSocket();
+  const { socket, isConnected, onlineUsers, onlineUserIds, channelMembers } = useSocket();
 
   // Navigation & Theme State
   const [navTab, setNavTab] = useState<NavigationTab>('explorer');
@@ -141,6 +157,70 @@ export const App: React.FC = () => {
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null);
   const [profileModalUser, setProfileModalUser] = useState<ProfileModalUser | null>(null);
+
+  // WebRTC Calls & Live Streams
+  const [activeCall, setActiveCall] = useState<ActiveCallState | null>(null);
+  const [incomingCall, setIncomingCall] = useState<{
+    roomId: string;
+    fromUserId: string;
+    fromUsername: string;
+    mode: 'audio' | 'video' | 'stream';
+  } | null>(null);
+
+  // Secret Chat E2EE & Self-Destruct Timer
+  const [isSecretMode, setIsSecretMode] = useState(false);
+  const [selfDestructSec, setSelfDestructSec] = useState<number>(0);
+
+  // Delete for me (local hidden message IDs)
+  const [hiddenMessageIds, setHiddenMessageIds] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem('chitabit_hidden_messages');
+      return saved ? new Set(JSON.parse(saved)) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+
+  // App Lock Passcode Gate
+  const [isAppUnlocked, setIsAppUnlocked] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem('chitabit_app_lock_passcode');
+    } catch {
+      return true;
+    }
+  });
+  const [appLockInput, setAppLockInput] = useState('');
+  const [appLockError, setAppLockError] = useState('');
+
+  // Telegram Engine Modals & Controls
+  const [deleteModalMsg, setDeleteModalMsg] = useState<Message | null>(null);
+  const [forwardModalMsg, setForwardModalMsg] = useState<Message | null>(null);
+  const [isPollCreatorOpen, setIsPollCreatorOpen] = useState(false);
+  const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
+  const [isDeepSearchOpen, setIsDeepSearchOpen] = useState(false);
+  const [pinnedCycleIndex, setPinnedCycleIndex] = useState(0);
+  const [reminderToast, setReminderToast] = useState<{ id: string; content: string } | null>(null);
+  const [isWindowBlurred, setIsWindowBlurred] = useState(false);
+
+  // Ctrl+Shift+F shortcut for Deep Search & blur-on-unfocus for Secret Chats
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        setIsDeepSearchOpen((prev) => !prev);
+      }
+    };
+    const onBlur = () => setIsWindowBlurred(true);
+    const onFocus = () => setIsWindowBlurred(false);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
 
   const handleOpenUserProfile = useCallback((targetUser: ProfileModalUser) => {
     setProfileModalUser(targetUser);
@@ -1129,6 +1209,23 @@ export const App: React.FC = () => {
       });
     };
 
+    const handleIncomingCall = (data: {
+      roomId: string;
+      fromUserId: string;
+      fromUsername: string;
+      mode: 'audio' | 'video' | 'stream';
+    }) => {
+      if (data.fromUserId === user.id) return;
+      setIncomingCall(data);
+    };
+
+    const handleReminderTriggered = (data: { id: string; content: string }) => {
+      setReminderToast(data);
+      playIncomingChime();
+    };
+
+    socket.on('reminder:triggered', handleReminderTriggered);
+    socket.on('webrtc:incoming-call', handleIncomingCall);
     socket.on('message:new', handleNewMessage);
     socket.on('message:read_receipt', handleReadReceipt);
     socket.on('bot:stream:chunk', handleBotChunk);
@@ -1150,6 +1247,8 @@ export const App: React.FC = () => {
     socket.on('message:pinned', handleMessagePinned);
 
     return () => {
+      socket.off('reminder:triggered', handleReminderTriggered);
+      socket.off('webrtc:incoming-call', handleIncomingCall);
       socket.off('error', handleServerError);
       socket.off('chat:clear', handleChatClear);
       socket.off('message:pinned', handleMessagePinned);
@@ -1284,8 +1383,121 @@ export const App: React.FC = () => {
     void submitMessage(optimisticMsg, update);
   };
 
-  const handleSendMessage = (content: string, attachment?: SendAttachment) => {
-    if (activeChat) queueMessage(activeChat, content, setMessages, attachment);
+  const handleSendMessage = async (content: string, attachment?: SendAttachment) => {
+    if (!activeChat) return;
+    let finalContent = content;
+    if (isSecretMode && activeChat.type === 'dm' && content.trim()) {
+      try {
+        const myKeys = await getOrCreateIdentityKeyPair();
+        // Derive symmetric key using peer public key if available, else own key for local demo/self-chat
+        const peerPublicJwkStr = localStorage.getItem(`chitabit_peer_pk_${activeChat.id}`);
+        const peerJwk = peerPublicJwkStr ? JSON.parse(peerPublicJwkStr) : myKeys.publicKeyJwk;
+        const sharedKey = await deriveSharedSecretKey(myKeys.privateKeyJwk, peerJwk);
+        finalContent = await encryptSecretText(content, sharedKey);
+      } catch (err) {
+        console.error('Secret encryption failed, sending plaintext fallback:', err);
+      }
+    }
+    queueMessage(activeChat, finalContent, setMessages, attachment);
+    if (selfDestructSec > 0 && activeChat.type === 'dm') {
+      const ttlMs = selfDestructSec * 1000;
+      const targetSnapshot = content;
+      setTimeout(() => {
+        setMessages((prev) =>
+          prev.filter((m) => !(m.sender_id === user?.id && (m.content === targetSnapshot || m.content === finalContent)))
+        );
+      }, ttlMs);
+    }
+  };
+
+  const handleScheduleMessage = async (content: string, sendAt: number, isSilent: boolean) => {
+    if (!activeChat || !user) return;
+    const finalText = isSilent ? `__SILENT__:${content}` : content;
+    await fetch('/api/platform/scheduled', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: user.id,
+        channelId: activeChat.type === 'channel' ? activeChat.id : null,
+        dmRecipientId: activeChat.type === 'dm' ? activeChat.id : null,
+        content: finalText,
+        sendAt,
+        isSilent,
+      }),
+    });
+  };
+
+  const handleDeleteForMe = (messageId: string) => {
+    setHiddenMessageIds((prev) => {
+      const next = new Set(prev);
+      next.add(messageId);
+      try {
+        localStorage.setItem('chitabit_hidden_messages', JSON.stringify(Array.from(next)));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleCreatePoll = async (payload: PollCreatePayload) => {
+    if (!activeChat) return;
+    const res = await fetch('/api/platform/polls', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...payload,
+        channelId: activeChat.type === 'channel' ? activeChat.id : null,
+        dmRecipientId: activeChat.type === 'dm' ? activeChat.id : null,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { poll?: { id: string } };
+      if (data.poll?.id) {
+        queueMessage(activeChat, `__POLL__:${data.poll.id}`, setMessages);
+      }
+    }
+  };
+
+  const handleForwardMessage = (
+    target: { type: 'channel' | 'dm'; id: string },
+    hideSender: boolean
+  ) => {
+    if (!forwardModalMsg) return;
+    const content = hideSender
+      ? forwardModalMsg.content
+      : `__FWD__:@${forwardModalMsg.sender_username}|${forwardModalMsg.content}`;
+    const targetChat: ActiveChat =
+      target.type === 'channel'
+        ? { type: 'channel', id: target.id, name: target.id, displayName: `#${target.id}` }
+        : { type: 'dm', id: target.id, name: target.id, displayName: `@${target.id}` };
+    queueMessage(targetChat, content, setMessages, forwardModalMsg.attachment_url
+      ? {
+          url: forwardModalMsg.attachment_url,
+          type: forwardModalMsg.attachment_type || 'file',
+          name: forwardModalMsg.attachment_name || 'file',
+          size: forwardModalMsg.attachment_size || 0,
+        }
+      : undefined);
+  };
+
+  const startCall = (mode: 'audio' | 'video' | 'stream') => {
+    if (!activeChat || !user) return;
+    const roomId = `room_${activeChat.type}_${activeChat.id}`;
+    setActiveCall({
+      roomId,
+      mode,
+      targetUserId: activeChat.type === 'dm' ? activeChat.id : undefined,
+      targetName: activeChat.displayName || activeChat.name,
+      isIncoming: false,
+      isGroupOrChannel: activeChat.type !== 'dm',
+    });
+    if (socket?.connected && activeChat.type === 'dm') {
+      socket.emit('webrtc:call-start', {
+        targetUserId: activeChat.id,
+        roomId,
+        mode,
+        fromUsername: user.username,
+      });
+    }
   };
 
   const retryMessage = (message: Message, update: UpdateMessages) => {
@@ -1499,6 +1711,7 @@ export const App: React.FC = () => {
           isSettingsOpen={activeTab?.type === 'settings'}
           onCreateChannel={() => setIsCreateChannelOpen(true)}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onOpenDeepSearch={() => setIsDeepSearchOpen(true)}
           onSelectChat={(chat) => {
             handleSelectChat(chat);
             setShowPinnedOnly(false);
@@ -1618,8 +1831,69 @@ export const App: React.FC = () => {
                 })}
               </div>
 
-              {/* Top-Right Actions: Search in chat, Wallpaper, Pinned messages toggle, Right Info Drawer toggle */}
+              {/* Top-Right Actions: Calls, Live Stream, Secret Chat, Search, Wallpaper, Pinned, Right Info Drawer */}
               <div className="flex items-center gap-1 flex-shrink-0">
+                {activeChat.id !== 'devbot' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => startCall('audio')}
+                      title="Start Voice Call"
+                      className="p-1.5 rounded-lg text-[#a6adc8] hover:text-[#a6e3a1] hover:bg-[#313244]/50 transition-colors cursor-pointer"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startCall('video')}
+                      title="Start Video Call"
+                      className="p-1.5 rounded-lg text-[#a6adc8] hover:text-[#89b4fa] hover:bg-[#313244]/50 transition-colors cursor-pointer"
+                    >
+                      <Video className="w-3.5 h-3.5" />
+                    </button>
+                    {activeChat.type === 'channel' && (
+                      <button
+                        type="button"
+                        onClick={() => startCall('stream')}
+                        title="Start Channel Live Stream"
+                        className="p-1.5 rounded-lg text-[#a6adc8] hover:text-[#cba6f7] hover:bg-[#313244]/50 transition-colors cursor-pointer"
+                      >
+                        <Radio className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {activeChat.type === 'dm' && (
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setIsSecretMode((prev) => !prev)}
+                          title={isSecretMode ? 'Disable Secret E2EE Chat' : 'Enable Secret E2EE Chat'}
+                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            isSecretMode
+                              ? 'bg-[#a6e3a1]/20 text-[#a6e3a1]'
+                              : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/50'
+                          }`}
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                        </button>
+                        {isSecretMode && (
+                          <select
+                            value={selfDestructSec}
+                            onChange={(e) => setSelfDestructSec(Number(e.target.value))}
+                            title="Self-destruct timer"
+                            className="bg-[#11111b] border border-[#313244] rounded px-1 py-0.5 text-[10px] font-vscode-code text-[#a6e3a1] outline-none"
+                          >
+                            <option value={0}>TTL: Off</option>
+                            <option value={5}>5s</option>
+                            <option value={60}>1m</option>
+                            <option value={3600}>1h</option>
+                            <option value={86400}>1d</option>
+                          </select>
+                        )}
+                      </div>
+                    )}
+                    <div className="w-px h-4 bg-[#313244] mx-0.5" />
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -1723,48 +1997,69 @@ export const App: React.FC = () => {
                   <span>Personal notes & snippets</span>
                 ) : activeChat.id === 'devbot' ? (
                   <span className="text-[#a6e3a1]">AI Copilot • Ready</span>
-                ) : activeChat.type === 'channel' ? (
-                  <span>
-                    {Math.max(4, onlineUsers.length)} members • {Math.max(1, onlineUsers.length)} online
-                  </span>
-                ) : (
-                  <span className={activeChat.status === 'Online' ? 'text-[#a6e3a1]' : 'text-[#6c7086]'}>
-                    {activeChat.status || 'Offline'}
+                ) : activeChat.type === 'channel' ? (() => {
+                  const totalMembers = channelMembers.length > 0 ? channelMembers.length : friends.length + 1;
+                  const onlineCount =
+                    channelMembers.length > 0
+                      ? channelMembers.filter((m) => onlineUserIds.has(m.id)).length
+                      : onlineUserIds.size > 0
+                      ? onlineUserIds.size
+                      : isConnected
+                      ? 1
+                      : 0;
+                  return (
+                    <span>
+                      {totalMembers} {totalMembers === 1 ? 'member' : 'members'} • {onlineCount} online
+                    </span>
+                  );
+                })() : (
+                  <span className={onlineUserIds.has(activeChat.id) ? 'text-[#a6e3a1]' : 'text-[#6c7086]'}>
+                    {onlineUserIds.has(activeChat.id) ? 'Online' : 'Offline'}
                   </span>
                 )}
               </button>
             </div>
 
-            {/* Top Channel Pinned Banner (when a message is pinned in this chat) */}
-            {activePinnedMessage && (
-              <div className="px-4 py-1.5 bg-[#181825] border-b border-[#313244] flex items-center justify-between gap-3 text-xs flex-shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById(`msg-${activePinnedMessage.id}`);
-                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    setHighlightMessageId(activePinnedMessage.id);
-                  }}
-                  className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer group"
-                >
-                  <Pin className="w-3.5 h-3.5 text-[#cba6f7] flex-shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[#cba6f7] font-semibold mr-1.5">Pinned:</span>
-                    <span className="text-[#cdd6f4] group-hover:underline truncate">
-                      {activePinnedMessage.content.replace(/\n/g, ' ').slice(0, 90)}
-                    </span>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleTogglePin(activePinnedMessage)}
-                  title="Unpin"
-                  className="p-1 rounded text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+            {/* Top Channel Pinned Banner (cycles through multiple pinned messages) */}
+            {activePinnedIds.size > 0 && (() => {
+              const pinnedList = messages.filter((m) => activePinnedIds.has(m.id) && !m.deleted_at);
+              if (pinnedList.length === 0) return null;
+              const currentPinned = pinnedList[pinnedCycleIndex % pinnedList.length];
+              return (
+                <div className="px-4 py-1.5 bg-[#181825] border-b border-[#313244] flex items-center justify-between gap-3 text-xs flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const el = document.getElementById(`msg-${currentPinned.id}`);
+                      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      setHighlightMessageId(currentPinned.id);
+                      if (pinnedList.length > 1) {
+                        setPinnedCycleIndex((prev) => (prev + 1) % pinnedList.length);
+                      }
+                    }}
+                    className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer group"
+                  >
+                    <Pin className="w-3.5 h-3.5 text-[#cba6f7] flex-shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[#cba6f7] font-semibold mr-1.5">
+                        Pinned {pinnedList.length > 1 ? `(${(pinnedCycleIndex % pinnedList.length) + 1}/${pinnedList.length})` : ''}:
+                      </span>
+                      <span className="text-[#cdd6f4] group-hover:underline truncate">
+                        {currentPinned.content.replace(/\n/g, ' ').slice(0, 90)}
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePin(currentPinned)}
+                    title="Unpin"
+                    className="p-1 rounded text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })()}
 
             {/* Optional Search-in-chat Strip */}
             {isChatSearchOpen && (
@@ -1817,6 +2112,7 @@ export const App: React.FC = () => {
                     <EditorMessageFeed
                       activeChat={activeChat}
                       messages={messages.filter((m) => {
+                        if (hiddenMessageIds.has(m.id)) return false;
                         if (showPinnedOnly) {
                           try {
                             const saved = localStorage.getItem('chatabit_bookmarks');
@@ -1851,6 +2147,18 @@ export const App: React.FC = () => {
                       onHighlightMessage={setHighlightMessageId}
                       onEdit={(id, content) => setEditingMessage({ id, content })}
                       onDelete={handleDeleteMessage}
+                      onDeleteForMe={handleDeleteForMe}
+                      onRequestDeleteModal={(msg) => setDeleteModalMsg(msg)}
+                      onForward={isSecretMode ? undefined : (msg) => setForwardModalMsg(msg)}
+                      onPartialQuote={(msg, snippet) =>
+                        setReplyingTo({ ...msg, content: snippet })
+                      }
+                      onOpenMediaLightbox={(item) => setLightboxItem(item)}
+                      onHashtagClick={(tag) => {
+                        setIsChatSearchOpen(true);
+                        setChatSearchQuery(tag);
+                      }}
+                      socket={socket}
                       onToggleReaction={handleToggleReaction}
                       onAskBot={(prompt) => handleSendMessage(`/ask ${prompt}`)}
                       onReply={(msg) => setReplyingTo(msg)}
@@ -1863,6 +2171,9 @@ export const App: React.FC = () => {
                     {/* Single Unified Telegram-Dev Composer */}
                     <EditorInputBar
                       onSendMessage={handleSendMessage}
+                      onScheduleMessage={handleScheduleMessage}
+                      onOpenPollModal={() => setIsPollCreatorOpen(true)}
+                      mentionUsers={friends}
                       onTyping={handleTyping}
                       onUpdateDraft={handleUpdateDraft}
                       onClearDraft={handleClearDraft}
@@ -1876,6 +2187,16 @@ export const App: React.FC = () => {
                   </>
                 )}
               </div>
+
+              {/* WebRTC Split-Editor Media Pane */}
+              {activeCall && (
+                <WebRTCCallPane
+                  call={activeCall}
+                  socket={socket}
+                  currentUserId={user.id}
+                  onClose={() => setActiveCall(null)}
+                />
+              )}
 
               {/* 3. SLIDE-OVER RIGHT INFO DRAWER (300px, hidden by default) */}
               {isRightDrawerOpen && (
@@ -1928,82 +2249,85 @@ export const App: React.FC = () => {
                     </div>
 
                     {/* Members List */}
-                    <div>
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-2 px-1">
-                        Members ({friends.length + 1})
-                      </div>
-                      <div className="space-y-1">
-                        {/* Current user */}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleOpenUserProfile({
-                              id: user.id,
-                              username: user.username,
-                              displayName: user.displayName,
-                              avatarUrl: user.avatarUrl,
-                              fileIcon: user.fileIcon,
-                              status: user.status,
-                              bio: user.bio,
-                            })
-                          }
-                          className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.04] text-left cursor-pointer"
-                        >
-                          <DualIdentityAvatar
-                            avatarUrl={user.avatarUrl}
-                            fileIcon={user.fileIcon || 'ts'}
-                            size={28}
-                            alt={user.username}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-medium text-white truncate">
-                              @{user.username} (you)
-                            </div>
-                          </div>
-                          <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-                        </button>
+                    {(() => {
+                      const drawerMembers =
+                        channelMembers.length > 0
+                          ? channelMembers
+                          : [
+                              {
+                                id: user.id,
+                                username: user.username,
+                                displayName: user.displayName || user.username,
+                                avatarColor: user.avatarColor,
+                                avatarUrl: user.avatarUrl,
+                                fileIcon: user.fileIcon || 'ts',
+                                status: isConnected ? 'Online' : 'Offline',
+                                bio: user.bio || '',
+                              },
+                              ...friends.map((f) => ({
+                                id: f.id,
+                                username: f.username,
+                                displayName: f.displayName || f.username,
+                                avatarColor: f.avatarColor,
+                                avatarUrl: f.avatarUrl,
+                                fileIcon: f.fileIcon || 'ts',
+                                status: onlineUserIds.has(f.id) ? 'Online' : 'Offline',
+                                bio: f.bio || '',
+                              })),
+                            ];
 
-                        {/* Friends */}
-                        {friends.map((f) => {
-                          const isOnline = onlineUsers.some((ou) => ou.id === f.id) || f.status === 'Online';
-                          return (
-                            <button
-                              key={f.id}
-                              type="button"
-                              onClick={() =>
-                                handleOpenUserProfile({
-                                  id: f.id,
-                                  username: f.username,
-                                  displayName: f.displayName,
-                                  avatarUrl: f.avatarUrl,
-                                  fileIcon: f.fileIcon,
-                                  status: isOnline ? 'Online' : 'Offline',
-                                  bio: f.bio,
-                                })
-                              }
-                              className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.04] text-left cursor-pointer"
-                            >
-                              <DualIdentityAvatar
-                                avatarUrl={f.avatarUrl}
-                                fileIcon={f.fileIcon || 'ts'}
-                                size={28}
-                                alt={f.username}
-                              />
-                              <div className="flex-1 min-w-0">
-                                <div className="text-xs font-medium text-[#E5E7EB] truncate">
-                                  @{f.username}
-                                </div>
-                              </div>
-                              <span
-                                className={`w-2 h-2 rounded-full ${
-                                  isOnline ? 'bg-[#10B981]' : 'bg-[#525866]'
-                                }`}
-                              />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                      return (
+                        <div>
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] mb-2 px-1">
+                            Members ({drawerMembers.length})
+                          </div>
+                          <div className="space-y-1">
+                            {drawerMembers.map((member) => {
+                              const isSelf = member.id === user.id;
+                              const isOnline = isSelf
+                                ? isConnected || onlineUserIds.has(member.id)
+                                : onlineUserIds.has(member.id);
+                              return (
+                                <button
+                                  key={member.id}
+                                  type="button"
+                                  onClick={() =>
+                                    handleOpenUserProfile({
+                                      id: member.id,
+                                      username: member.username,
+                                      displayName: member.displayName,
+                                      avatarUrl: member.avatarUrl,
+                                      fileIcon: member.fileIcon,
+                                      status: isOnline ? 'Online' : 'Offline',
+                                      bio: member.bio,
+                                    })
+                                  }
+                                  className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/[0.04] text-left cursor-pointer"
+                                >
+                                  <DualIdentityAvatar
+                                    avatarUrl={member.avatarUrl}
+                                    fileIcon={member.fileIcon || 'ts'}
+                                    size={28}
+                                    alt={member.username}
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-xs font-medium text-white truncate">
+                                      @{member.username}
+                                      {isSelf ? ' (you)' : ''}
+                                    </div>
+                                  </div>
+                                  <span
+                                    className={`w-2 h-2 rounded-full ${
+                                      isOnline ? 'bg-[#10B981]' : 'bg-[#525866]'
+                                    }`}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Tabbed Shared Media: Code Snippets, Files, Links */}
                     <div>
@@ -2216,6 +2540,192 @@ export const App: React.FC = () => {
         onEditProfile={handleOpenSettingsTab}
         onOpenMessage={handleMessageUser}
       />
+
+      {/* 7. Incoming Call Toast Banner */}
+      {incomingCall && (
+        <div className="fixed bottom-10 right-6 z-50 w-72 rounded-xl bg-[#181825] border border-[#cba6f7]/50 shadow-2xl p-3.5 flex flex-col gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-[#cba6f7]/20 text-[#cba6f7] flex items-center justify-center animate-pulse">
+              {incomingCall.mode === 'audio' ? <Phone className="w-4 h-4" /> : <Video className="w-4 h-4" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[12px] font-semibold text-[#cdd6f4] truncate">
+                @{incomingCall.fromUsername}
+              </div>
+              <div className="text-[11px] text-[#a6adc8] font-vscode-code">
+                Incoming {incomingCall.mode} call
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCall({
+                  roomId: incomingCall.roomId,
+                  mode: incomingCall.mode,
+                  targetUserId: incomingCall.fromUserId,
+                  targetName: `@${incomingCall.fromUsername}`,
+                  isIncoming: true,
+                  isGroupOrChannel: false,
+                });
+                setIncomingCall(null);
+              }}
+              className="flex-1 py-1.5 rounded-lg bg-[#a6e3a1] text-[#11111b] text-[12px] font-semibold cursor-pointer hover:opacity-90"
+            >
+              Accept
+            </button>
+            <button
+              type="button"
+              onClick={() => setIncomingCall(null)}
+              className="flex-1 py-1.5 rounded-lg bg-[#f38ba8]/20 text-[#f38ba8] text-[12px] font-semibold cursor-pointer hover:bg-[#f38ba8]/30"
+            >
+              Decline
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 8. App Lock Passcode Gate */}
+      {!isAppUnlocked && (
+        <div className="fixed inset-0 z-[100] bg-[#11111b]/95 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-xs rounded-2xl bg-[#181825] border border-[#313244] p-6 shadow-2xl text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-[#cba6f7]/15 text-[#cba6f7] flex items-center justify-center mx-auto">
+              <Shield className="w-6 h-6" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-[#cdd6f4]">chitAbit Locked</h2>
+              <p className="text-xs text-[#6c7086] mt-1">Enter your App Lock passcode to unlock</p>
+            </div>
+            <input
+              type="password"
+              value={appLockInput}
+              onChange={(e) => {
+                setAppLockInput(e.target.value);
+                setAppLockError('');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  const saved = localStorage.getItem('chitabit_app_lock_passcode');
+                  if (!saved || appLockInput === saved) {
+                    setIsAppUnlocked(true);
+                    setAppLockInput('');
+                  } else {
+                    setAppLockError('Incorrect passcode');
+                  }
+                }
+              }}
+              placeholder="Passcode..."
+              autoFocus
+              className="w-full px-3 py-2 rounded-lg bg-[#11111b] border border-[#313244] text-sm text-[#cdd6f4] text-center font-vscode-code outline-none focus:border-[#cba6f7]"
+            />
+            {appLockError && <div className="text-xs text-[#f38ba8]">{appLockError}</div>}
+            <button
+              type="button"
+              onClick={() => {
+                const saved = localStorage.getItem('chitabit_app_lock_passcode');
+                if (!saved || appLockInput === saved) {
+                  setIsAppUnlocked(true);
+                  setAppLockInput('');
+                } else {
+                  setAppLockError('Incorrect passcode');
+                }
+              }}
+              className="w-full py-2 rounded-lg bg-[#cba6f7] text-[#11111b] text-xs font-semibold cursor-pointer hover:opacity-90"
+            >
+              Unlock Workspace
+            </button>
+          </div>
+        </div>
+      )}
+      {/* 9. Telegram Engine Modals */}
+      <DeleteMessageModal
+        isOpen={Boolean(deleteModalMsg)}
+        canDeleteForEveryone={deleteModalMsg?.sender_id === user?.id}
+        messagePreview={deleteModalMsg?.content || ''}
+        onDeleteForMe={() => {
+          if (deleteModalMsg) handleDeleteForMe(deleteModalMsg.id);
+        }}
+        onDeleteForEveryone={() => {
+          if (deleteModalMsg && socket && user) {
+            socket.emit('message:delete', {
+              messageId: deleteModalMsg.id,
+              senderId: user.id,
+            });
+          }
+        }}
+        onClose={() => setDeleteModalMsg(null)}
+      />
+
+      <ForwardMessageModal
+        isOpen={Boolean(forwardModalMsg)}
+        message={forwardModalMsg}
+        channels={channels}
+        friends={friends}
+        onForward={handleForwardMessage}
+        onClose={() => setForwardModalMsg(null)}
+      />
+
+      <PollCreatorModal
+        isOpen={isPollCreatorOpen}
+        onCreatePoll={handleCreatePoll}
+        onClose={() => setIsPollCreatorOpen(false)}
+      />
+
+      <MediaLightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
+
+      <DeepSearchModal
+        isOpen={isDeepSearchOpen}
+        onSelectResult={(r: DeepSearchResult) => {
+          if (r.channel_id) {
+            handleSelectChat({
+              type: 'channel',
+              id: r.channel_id,
+              name: r.channel_id,
+              displayName: `#${r.channel_id}`,
+            });
+          } else if (r.dm_recipient_id) {
+            const peerId = r.sender_id === user?.id ? r.dm_recipient_id : r.sender_id;
+            handleSelectChat({
+              type: 'dm',
+              id: peerId,
+              name: r.sender_username,
+              displayName: `@${r.sender_username}`,
+            });
+          }
+          setTimeout(() => setHighlightMessageId(r.id), 300);
+        }}
+        onClose={() => setIsDeepSearchOpen(false)}
+      />
+
+      {/* Saved Messages Reminder Alert */}
+      {reminderToast && (
+        <div className="fixed top-12 right-6 z-50 w-72 rounded-xl bg-[#181825] border border-[#f9e2af]/60 shadow-2xl p-3 flex items-start justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-semibold text-[#f9e2af]">Saved Messages Reminder</div>
+            <div className="text-xs text-[#cdd6f4] mt-0.5 font-vscode-code">
+              {reminderToast.content}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReminderToast(null)}
+            className="text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Secret Chat Blur-on-Unfocus Protection */}
+      {isSecretMode && isWindowBlurred && (
+        <div className="fixed inset-0 z-[98] bg-[#11111b]/80 backdrop-blur-xl flex items-center justify-center pointer-events-none">
+          <div className="px-4 py-2 rounded-xl bg-[#181825] border border-[#a6e3a1]/40 text-xs font-vscode-code text-[#a6e3a1] flex items-center gap-2">
+            <Lock className="w-4 h-4" />
+            <span>Secret Chat hidden while window is unfocused</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

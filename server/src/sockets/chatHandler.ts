@@ -32,6 +32,7 @@ export interface ActiveDraft {
 
 // Global online socket tracking & in-memory drafts
 const onlineUsers = new Map<string, OnlineUser>();
+const userSockets = new Map<string, Set<string>>();
 const activeDrafts = new Map<string, ActiveDraft>();
 
 function clearUserDraft(
@@ -187,6 +188,13 @@ export function registerChatHandlers(io: Server) {
       onlineUsers.set(socket.id, onlineUser);
       socket.data.user = onlineUser;
 
+      let socketsForUser = userSockets.get(user.id);
+      if (!socketsForUser) {
+        socketsForUser = new Set<string>();
+        userSockets.set(user.id, socketsForUser);
+      }
+      socketsForUser.add(socket.id);
+
       // Join every channel room (not only the open one) so messages in other
       // channels still reach the client and its unread badges update live.
       await socket.join([...channels.map(({ id }) => `channel:${id}`), `user:${user.id}`]);
@@ -334,6 +342,87 @@ export function registerChatHandlers(io: Server) {
       });
     });
 
+    // 8c. WebRTC Signaling (1-to-1 Voice/Video Calls, Group Voice/Video, Live Streams)
+    on<{ targetUserId?: string; roomId?: string; callType: 'audio' | 'video' | 'stream'; sdp?: unknown }>(
+      'webrtc:call-start',
+      (data) => {
+        if (data.targetUserId && isId(data.targetUserId)) {
+          io.to(`user:${data.targetUserId}`).emit('webrtc:incoming-call', {
+            fromUserId: me.userId,
+            fromUsername: me.username,
+            callType: data.callType || 'video',
+            roomId: data.roomId || `call_${me.userId}_${data.targetUserId}`,
+          });
+        } else if (data.roomId) {
+          socket.to(`channel:${data.roomId}`).emit('webrtc:room-activity', {
+            roomId: data.roomId,
+            fromUserId: me.userId,
+            fromUsername: me.username,
+            callType: data.callType || 'video',
+            active: true,
+          });
+        }
+      }
+    );
+
+    on<{ targetUserId: string; sdp: unknown; roomId?: string }>('webrtc:offer', (data) => {
+      if (!isId(data.targetUserId)) return;
+      io.to(`user:${data.targetUserId}`).emit('webrtc:offer', {
+        fromUserId: me.userId,
+        fromUsername: me.username,
+        sdp: data.sdp,
+        roomId: data.roomId,
+      });
+    });
+
+    on<{ targetUserId: string; sdp: unknown; roomId?: string }>('webrtc:answer', (data) => {
+      if (!isId(data.targetUserId)) return;
+      io.to(`user:${data.targetUserId}`).emit('webrtc:answer', {
+        fromUserId: me.userId,
+        sdp: data.sdp,
+        roomId: data.roomId,
+      });
+    });
+
+    on<{ targetUserId: string; candidate: unknown; roomId?: string }>('webrtc:ice-candidate', (data) => {
+      if (!isId(data.targetUserId)) return;
+      io.to(`user:${data.targetUserId}`).emit('webrtc:ice-candidate', {
+        fromUserId: me.userId,
+        candidate: data.candidate,
+        roomId: data.roomId,
+      });
+    });
+
+    on<{ targetUserId?: string; roomId?: string }>('webrtc:call-end', (data) => {
+      if (data.targetUserId && isId(data.targetUserId)) {
+        io.to(`user:${data.targetUserId}`).emit('webrtc:call-ended', {
+          fromUserId: me.userId,
+          roomId: data.roomId,
+        });
+      }
+    });
+
+    // 8d. Secret Chat ECDH Public Key Exchange
+    on<{ targetUserId: string; publicKeyJwk: Record<string, unknown> }>('secret:key-exchange', (data) => {
+      if (!isId(data.targetUserId) || !data.publicKeyJwk) return;
+      io.to(`user:${data.targetUserId}`).emit('secret:key-exchange', {
+        fromUserId: me.userId,
+        fromUsername: me.username,
+        publicKeyJwk: data.publicKeyJwk,
+      });
+    });
+
+    // 8e. Live Poll Vote Broadcast
+    on<{ pollId: string; channelId?: string | null; dmRecipientId?: string | null }>('poll:vote', (data) => {
+      if (!isId(data.pollId)) return;
+      if (isId(data.channelId)) {
+        io.to(`channel:${data.channelId}`).emit('poll:updated', { pollId: data.pollId });
+      } else if (isId(data.dmRecipientId)) {
+        io.to(`user:${data.dmRecipientId}`).emit('poll:updated', { pollId: data.pollId });
+        io.to(`user:${me.userId}`).emit('poll:updated', { pollId: data.pollId });
+      }
+    });
+
     // 9. Typing Indicator (username comes from the token)
     const emitTyping = (data: { channelId?: unknown; dmRecipientId?: unknown }, isTyping: boolean) => {
       if (isId(data.channelId)) {
@@ -448,7 +537,14 @@ export function registerChatHandlers(io: Server) {
         clearAllUserDrafts(io, me.userId);
       }
       onlineUsers.delete(socket.id);
-      broadcastPresence(io);
+      const socketsForUser = userSockets.get(me.userId);
+      if (socketsForUser) {
+        socketsForUser.delete(socket.id);
+        if (socketsForUser.size === 0) {
+          userSockets.delete(me.userId);
+        }
+      }
+      void broadcastPresence(io);
     });
   });
 }
@@ -720,29 +816,54 @@ function isViewingDm(userId: string, otherUserId: string): boolean {
   return false;
 }
 
-function broadcastPresence(io: Server) {
-  const uniqueUsers = new Map<string, { id: string; username: string; displayName: string; avatarColor: string; avatarUrl?: string | null; channelId: string | null }>();
-
-  // Always include DevBot as online
-  uniqueUsers.set('devbot', {
-    id: 'devbot',
-    username: 'devbot',
-    displayName: 'DevBot (AI Assistant)',
-    avatarColor: '#06C755',
-    channelId: null,
-  });
+async function broadcastPresence(io: Server) {
+  const uniqueUsers = new Map<
+    string,
+    {
+      id: string;
+      username: string;
+      displayName: string;
+      avatarColor: string;
+      avatarUrl?: string | null;
+      channelId: string | null;
+    }
+  >();
 
   for (const user of onlineUsers.values()) {
-    uniqueUsers.set(user.userId, {
-      id: user.userId,
-      username: user.username,
-      displayName: user.displayName,
-      avatarColor: user.avatarColor,
-      avatarUrl: user.avatarUrl,
-      channelId: user.channelId,
-    });
+    if (userSockets.has(user.userId)) {
+      uniqueUsers.set(user.userId, {
+        id: user.userId,
+        username: user.username,
+        displayName: user.displayName,
+        avatarColor: user.avatarColor,
+        avatarUrl: user.avatarUrl,
+        channelId: user.channelId,
+      });
+    }
   }
 
   const usersList = Array.from(uniqueUsers.values());
+  const onlineUserIds = Array.from(userSockets.keys());
+
   io.emit('presence:update', { onlineUsers: usersList });
+
+  try {
+    const allUsers = await dbService.getAllUsers(true);
+    const members = allUsers
+      .filter((u) => !u.is_bot && u.id !== 'devbot')
+      .map((u) => ({
+        id: u.id,
+        username: u.username,
+        displayName: u.display_name,
+        avatarColor: u.avatar_color,
+        avatarUrl: u.avatar_url || null,
+        fileIcon: u.file_icon || 'ts',
+        status: userSockets.has(u.id) ? 'Online' : 'Offline',
+        bio: u.bio || '',
+      }));
+    io.emit('presence:sync', { onlineUserIds, members });
+  } catch (err) {
+    console.error('[Presence] Failed to query registered users for presence:sync:', err);
+    io.emit('presence:sync', { onlineUserIds, members: [] });
+  }
 }

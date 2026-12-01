@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { User, Channel, ChatAbitSettings, KeyboardShortcutItem } from '../../types';
 import { FILE_ICON_OPTIONS, FileIcon, getFileIconForLanguage } from '../../utils/fileIcons';
 import { DualIdentityAvatar } from './DualIdentityAvatar';
+import { SecuritySettingsSection } from './SecuritySettingsSection';
 import { COLOR_THEMES, ColorThemeDefinition, getTheme } from '../../utils/themeRegistry';
 import { LANGUAGE_OPTIONS } from '../../utils/shikiHighlighter';
 import {
@@ -1493,6 +1494,9 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                 </div>
               </section>
             )}
+
+            {/* Security, 2FA, App Lock, 4GB Storage, City Discovery & Active Sessions */}
+            <SecuritySettingsSection />
           </div>
         </div>
       )}

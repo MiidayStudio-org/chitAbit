@@ -4,6 +4,10 @@ import { Message, User, ActiveChat, LiveDraft } from '../../types';
 import { DualIdentityAvatar } from './DualIdentityAvatar';
 import { ProfileModalUser } from './UserProfileModal';
 import { HighlightedMessageBody } from './HighlightedMessageBody';
+import { WaveformAudioPlayer } from './VoiceVideoRecorder';
+import { StickerBubbleCard, STICKER_PREFIX } from './StickerPicker';
+import { PollBubbleCard } from './PollBubbleCard';
+import { Socket } from 'socket.io-client';
 import {
   formatTime,
   getDateDividerLabel,
@@ -27,6 +31,10 @@ import {
   ExternalLink,
   MessageSquare,
   Pin,
+  BellOff,
+  Lock,
+  Forward,
+  Quote,
 } from 'lucide-react';
 
 export type WallpaperMode = 'dots' | 'grid' | 'void';
@@ -50,6 +58,13 @@ export interface EditorMessageFeedProps {
   onHighlightMessage?: (messageId: string) => void;
   onEdit: (messageId: string, currentContent: string) => void;
   onDelete: (messageId: string) => void;
+  onDeleteForMe?: (messageId: string) => void;
+  onRequestDeleteModal?: (message: Message) => void;
+  onForward?: (message: Message) => void;
+  onPartialQuote?: (message: Message, snippet: string) => void;
+  onOpenMediaLightbox?: (item: { url: string; name: string; kind: 'image' | 'video' }) => void;
+  onHashtagClick?: (hashtag: string) => void;
+  socket?: Socket | null;
   onToggleReaction: (messageId: string, emoji: string) => void;
   onAskBot?: (query: string) => void;
   onReply?: (message: Message) => void;
@@ -152,6 +167,13 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
   onHighlightMessage,
   onEdit,
   onDelete,
+  onDeleteForMe,
+  onRequestDeleteModal,
+  onForward,
+  onPartialQuote,
+  onOpenMediaLightbox,
+  onHashtagClick,
+  socket,
   onToggleReaction,
   onAskBot,
   onReply,
@@ -164,6 +186,12 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
   const feedScrollRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectionQuote, setSelectionQuote] = useState<{
+    x: number;
+    y: number;
+    snippet: string;
+    msg: Message;
+  } | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -316,7 +344,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 select-text text-[14px]"
       >
-        <div className="max-w-4xl mx-auto w-full flex flex-col">
+        <div className="max-w-3xl mx-auto w-full flex flex-col">
         {hasMoreOlderMessages && (
           <div className="flex justify-center py-2 mb-2">
             <button
@@ -642,37 +670,176 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                     <div className="italic text-[#6B7280] text-[13px] select-none">
                       Message deleted
                     </div>
-                  ) : (
-                    <div className="leading-relaxed break-words font-vscode-code text-[13px]">
-                      <HighlightedMessageBody
-                        rawContent={actualBody}
-                        messageLanguage={msgLang}
-                        theme={colorTheme}
-                        highlightAllMessages={highlightAllMessages}
-                        onAskBot={onAskBot}
-                        isLightMode={isLightMode}
-                      />
+                  ) : (() => {
+                    const isSilent = actualBody.startsWith('__SILENT__:');
+                    const cleanText = isSilent ? actualBody.slice('__SILENT__:'.length) : actualBody;
 
-                      {firstUrl && <LinkPreviewCard url={firstUrl} />}
-                    </div>
-                  )}
+                    if (cleanText.startsWith(STICKER_PREFIX)) {
+                      const stickerId = cleanText.slice(STICKER_PREFIX.length).trim();
+                      return (
+                        <div>
+                          {isSilent && (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-[#6c7086] mb-1 font-vscode-code">
+                              <BellOff className="w-2.5 h-2.5" /> silent
+                            </span>
+                          )}
+                          <StickerBubbleCard stickerId={stickerId} />
+                        </div>
+                      );
+                    }
+
+                    if (cleanText.startsWith('__VOICE__:') && msg.attachment_url) {
+                      const parts = cleanText.split(':');
+                      const durationSec = Number(parts[1]) || 0;
+                      let waveform: number[] = [];
+                      try {
+                        waveform = JSON.parse(parts.slice(2).join(':') || '[]');
+                      } catch {
+                        waveform = [];
+                      }
+                      return (
+                        <WaveformAudioPlayer
+                          src={resolveUploadUrl(msg.attachment_url)}
+                          durationSec={durationSec}
+                          waveform={waveform}
+                        />
+                      );
+                    }
+
+                    if (cleanText.startsWith('__VIDEO_NOTE__:') && msg.attachment_url) {
+                      const durationSec = Number(cleanText.split(':')[1]) || 0;
+                      return (
+                        <div className="flex flex-col items-start gap-1">
+                          <div className="relative w-44 h-44 rounded-full overflow-hidden border-2 border-[#cba6f7]/60 bg-[#11111b]">
+                            <video
+                              src={resolveUploadUrl(msg.attachment_url)}
+                              controls
+                              playsInline
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#11111b]/80 text-[10px] font-vscode-code text-[#cdd6f4]">
+                              {durationSec}s
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (cleanText.startsWith('__POLL__:')) {
+                      const pollId = cleanText.slice('__POLL__:'.length).trim();
+                      return <PollBubbleCard pollId={pollId} socket={socket} />;
+                    }
+
+                    const isE2ee = cleanText.startsWith('__E2EE__:');
+                    const isForwarded = cleanText.startsWith('__FWD__:');
+                    let displayText = cleanText;
+                    let fwdLabel = '';
+                    if (isForwarded) {
+                      const sepIdx = cleanText.indexOf('|');
+                      if (sepIdx !== -1) {
+                        fwdLabel = cleanText.slice('__FWD__:'.length, sepIdx);
+                        displayText = cleanText.slice(sepIdx + 1);
+                      }
+                    }
+
+                    return (
+                      <div
+                        className="leading-relaxed break-words font-vscode-code text-[13px]"
+                        onMouseUp={(e) => {
+                          if (!onPartialQuote) return;
+                          const sel = window.getSelection()?.toString().trim();
+                          if (sel && sel.length >= 2) {
+                            setSelectionQuote({
+                              x: e.clientX,
+                              y: e.clientY - 36,
+                              snippet: sel.slice(0, 120),
+                              msg,
+                            });
+                          } else {
+                            setSelectionQuote(null);
+                          }
+                        }}
+                      >
+                        {(isSilent || isE2ee || isForwarded) && (
+                          <div className="flex items-center gap-2 mb-1 text-[10px] text-[#6c7086]">
+                            {isForwarded && (
+                              <span className="inline-flex items-center gap-1 text-[#89b4fa]">
+                                <Forward className="w-2.5 h-2.5" /> Forwarded from {fwdLabel}
+                              </span>
+                            )}
+                            {isSilent && (
+                              <span className="inline-flex items-center gap-1">
+                                <BellOff className="w-2.5 h-2.5" /> silent
+                              </span>
+                            )}
+                            {isE2ee && (
+                              <span className="inline-flex items-center gap-1 text-[#a6e3a1]">
+                                <Lock className="w-2.5 h-2.5" /> E2EE
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <HighlightedMessageBody
+                          rawContent={displayText}
+                          messageLanguage={msgLang}
+                          theme={colorTheme}
+                          highlightAllMessages={highlightAllMessages}
+                          onAskBot={onAskBot}
+                          onHashtagClick={onHashtagClick}
+                          isLightMode={isLightMode}
+                        />
+
+                        {firstUrl && <LinkPreviewCard url={firstUrl} />}
+                      </div>
+                    );
+                  })()}
 
                   {/* File Attachment */}
-                  {!isDeleted && msg.attachment_url && (
+                  {!isDeleted && msg.attachment_url && !actualBody.startsWith('__VOICE__:') && !actualBody.startsWith('__VIDEO_NOTE__:') && (
                     <div className="mt-2">
                       {msg.attachment_type === 'image' ? (
-                        <a
-                          href={resolveUploadUrl(msg.attachment_url)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-block"
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = resolveUploadUrl(msg.attachment_url!);
+                            if (onOpenMediaLightbox) {
+                              onOpenMediaLightbox({
+                                url,
+                                name: msg.attachment_name || 'image',
+                                kind: 'image',
+                              });
+                            } else {
+                              window.open(url, '_blank');
+                            }
+                          }}
+                          className="inline-block cursor-pointer"
                         >
                           <img
                             src={resolveUploadUrl(msg.attachment_url)}
                             alt={msg.attachment_name || 'attachment'}
-                            className="max-w-xs sm:max-w-sm max-h-60 rounded-xl border border-white/10 object-cover"
+                            className="max-w-xs sm:max-w-sm max-h-60 rounded-xl border border-white/10 object-cover hover:brightness-110 transition-all"
                           />
-                        </a>
+                        </button>
+                      ) : /\.(mp4|webm|ogg)$/i.test(msg.attachment_name || msg.attachment_url) ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = resolveUploadUrl(msg.attachment_url!);
+                            if (onOpenMediaLightbox) {
+                              onOpenMediaLightbox({
+                                url,
+                                name: msg.attachment_name || 'video',
+                                kind: 'video',
+                              });
+                            } else {
+                              window.open(url, '_blank');
+                            }
+                          }}
+                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/30 border border-white/10 hover:border-[#cba6f7]/60 text-xs text-[#E5E7EB] cursor-pointer"
+                        >
+                          <File className="w-3.5 h-3.5 text-[#cba6f7]" />
+                          <span className="truncate max-w-[180px]">{msg.attachment_name || 'Video'} (Play / PiP)</span>
+                        </button>
                       ) : (
                         <a
                           href={resolveUploadUrl(msg.attachment_url)}
@@ -825,6 +992,19 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
               </span>
             </button>
           )}
+          {onForward && (
+            <button
+              type="button"
+              onClick={() => {
+                onForward(contextMenu.msg);
+                setContextMenu(null);
+              }}
+              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+            >
+              <Forward className="w-3.5 h-3.5 text-[#89b4fa]" />
+              <span>Forward</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -836,6 +1016,19 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
             <Copy className="w-3.5 h-3.5 text-[#a6adc8]" />
             <span>Copy Text</span>
           </button>
+          {onRequestDeleteModal && (
+            <button
+              type="button"
+              onClick={() => {
+                onRequestDeleteModal(contextMenu.msg);
+                setContextMenu(null);
+              }}
+              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 text-[#f38ba8] flex items-center gap-2.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete...</span>
+            </button>
+          )}
           {contextMenu.msg.sender_id === currentUser?.id && (
             <>
               <div className="my-1 h-px bg-[#313244]" />
@@ -859,11 +1052,40 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                 className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 text-[#f38ba8] flex items-center gap-2.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete</span>
+                <span>Delete for everyone</span>
               </button>
             </>
           )}
+          {onDeleteForMe && (
+            <button
+              type="button"
+              onClick={() => {
+                onDeleteForMe(contextMenu.msg.id);
+                setContextMenu(null);
+              }}
+              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 text-[#f38ba8]/80 flex items-center gap-2.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete for me</span>
+            </button>
+          )}
         </div>
+      )}
+      {/* Floating Partial-Selection Quote Button */}
+      {selectionQuote && onPartialQuote && (
+        <button
+          type="button"
+          onClick={() => {
+            onPartialQuote(selectionQuote.msg, selectionQuote.snippet);
+            setSelectionQuote(null);
+            window.getSelection()?.removeAllRanges();
+          }}
+          style={{ left: Math.max(16, selectionQuote.x), top: Math.max(16, selectionQuote.y) }}
+          className="fixed z-50 px-2.5 py-1 rounded-lg bg-[#cba6f7] text-[#11111b] text-xs font-semibold shadow-xl flex items-center gap-1 cursor-pointer hover:brightness-110"
+        >
+          <Quote className="w-3 h-3" />
+          <span>Quote</span>
+        </button>
       )}
     </div>
   );
