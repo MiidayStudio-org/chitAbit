@@ -10,11 +10,12 @@ type Executor = {
 const { db, transaction } = await openDatabase();
 
 async function openDatabase(): Promise<{ db: Executor; transaction: <T>(work: (tx: Executor) => Promise<T>) => Promise<T> }> {
-  if (process.env.NODE_ENV === 'test') {
+  if (process.env.NODE_ENV === 'test' || !process.env.DATABASE_URL?.trim()) {
     const { PGlite } = await import('@electric-sql/pglite');
     const { drizzle } = await import('drizzle-orm/pglite');
     const { migrate } = await import('drizzle-orm/pglite/migrator');
-    const database = drizzle(new PGlite());
+    const pgliteDir = process.env.NODE_ENV === 'test' ? undefined : './data/pglite';
+    const database = drizzle(new PGlite(pgliteDir));
     await migrate(database, { migrationsFolder: fileURLToPath(new URL('../../drizzle', import.meta.url)) });
     return {
       db: database,

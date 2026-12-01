@@ -1,13 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import ReactMarkdown from 'react-markdown';
+import React, { useMemo } from 'react';
+import ReactMarkdown, { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import {
-  parseMessageLanguageAndContent,
-  parseMessageSegments,
-  getCachedHighlight,
-  highlightMessage,
-  MessageSegment,
-} from '../../utils/shikiHighlighter';
+import { parseMessageLanguageAndContent } from '../../utils/shikiHighlighter';
 import { CodeBlock } from './CodeBlock';
 
 export interface HighlightedMessageBodyProps {
@@ -20,153 +14,95 @@ export interface HighlightedMessageBodyProps {
   isLightMode?: boolean;
 }
 
-const HighlightedTextSegment: React.FC<{
-  text: string;
-  lang: string;
-  theme: string;
-}> = ({ text, lang, theme }) => {
-  const cached = getCachedHighlight(text, lang, theme);
-  const [html, setHtml] = useState<string | null>(cached);
-
-  useEffect(() => {
-    let isCancelled = false;
-    const current = getCachedHighlight(text, lang, theme);
-    if (current) {
-      setHtml(current);
-      return;
-    }
-
-    highlightMessage(text, lang, theme).then((res) => {
-      if (!isCancelled) {
-        setHtml(res);
-      }
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [text, lang, theme]);
-
-  if (html) {
-    return (
-      <div
-        className="shiki-message-body"
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    );
-  }
-
-  return (
-    <div className="shiki-message-body text-[var(--text)] font-mono whitespace-pre-wrap">
-      {text}
-    </div>
-  );
-};
-
 export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
   rawContent,
   messageLanguage = 'typescript',
   theme = 'dark-plus',
-  highlightAllMessages = true,
   onAskBot,
   isDraft = false,
   isLightMode = false,
 }) => {
-  // Parse override tag (e.g. `py: print("hi")` or `sql: SELECT * FROM users`)
-  const { lang, content: cleanContent } = useMemo(
+  const { content: cleanContent } = useMemo(
     () => parseMessageLanguageAndContent(rawContent, messageLanguage),
     [rawContent, messageLanguage]
   );
 
-  // If highlightAllMessages is toggled OFF:
-  // Render normal text as standard Markdown/plain text, but preserve fenced code blocks with CodeBlock
-  if (!highlightAllMessages) {
-    return (
-      <div className="text-[13px] leading-relaxed break-words text-[var(--text)] font-mono">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            code({ node: _node, inline, className, children, ...props }: any) {
-              const match = /language-(\w+)/.exec(className || '');
-              if (!inline && (match || String(children).includes('\n'))) {
-                return (
-                  <CodeBlock
-                    language={match ? match[1] : ''}
-                    code={String(children).replace(/\n$/, '')}
-                    onAskBot={onAskBot}
-                    isLightMode={isLightMode}
-                    theme={theme}
-                  />
-                );
-              }
-              return (
-                <code className="vscode-inline" {...props}>
-                  {children}
-                </code>
-              );
-            },
-            a({ href, children }: any) {
-              return (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="vscode-link"
-                >
-                  {children}
-                </a>
-              );
-            },
-            p({ children }: any) {
-              return <p className="my-0.5">{children}</p>;
-            },
-          }}
-        >
-          {cleanContent}
-        </ReactMarkdown>
-        {isDraft && (
-          <span className="inline-block w-1.5 h-3.5 bg-[var(--accent)] animate-pulse align-middle ml-0.5" />
-        )}
-      </div>
-    );
-  }
-
-  // Highlight all messages like code:
-  // Split into text segments (token highlighted via Shiki in lang + theme) and fenced code blocks
-  const segments: MessageSegment[] = useMemo(
-    () => parseMessageSegments(cleanContent),
-    [cleanContent]
-  );
-
-  return (
-    <div className="text-[13px] leading-relaxed break-words">
-      {segments.map((seg, idx) => {
-        if (seg.type === 'code') {
+  const markdownComponents: Components = useMemo(
+    () => ({
+      code({ className, children, ...props }) {
+        const match = /language-(\w+)/.exec(className || '');
+        const codeText = String(children).replace(/\n$/, '');
+        if (match || codeText.includes('\n')) {
           return (
             <CodeBlock
-              key={`code-${idx}`}
-              language={seg.lang || lang}
-              code={seg.content.replace(/\n$/, '')}
+              language={match ? match[1] : ''}
+              code={codeText}
               onAskBot={onAskBot}
               isLightMode={isLightMode}
               theme={theme}
             />
           );
         }
-
         return (
-          <HighlightedTextSegment
-            key={`text-${idx}-${seg.content.slice(0, 20)}`}
-            text={seg.content}
-            lang={lang}
-            theme={theme}
-          />
+          <code
+            className="px-1.5 py-0.5 rounded bg-[#11111b] border border-[#313244] text-[#cba6f7] font-vscode-code text-[12px]"
+            {...props}
+          >
+            {children}
+          </code>
         );
-      })}
+      },
+      a({ href, children }) {
+        return (
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="text-[#89b4fa] hover:underline"
+          >
+            {children}
+          </a>
+        );
+      },
+      p({ children }) {
+        return <p className="my-0.5 leading-relaxed">{children}</p>;
+      },
+      h1({ children }) {
+        return <h1 className="text-base font-bold text-[#cdd6f4] mt-1 mb-0.5">{children}</h1>;
+      },
+      h2({ children }) {
+        return <h2 className="text-[15px] font-bold text-[#cdd6f4] mt-1 mb-0.5">{children}</h2>;
+      },
+      h3({ children }) {
+        return <h3 className="text-[14px] font-semibold text-[#cdd6f4] mt-1 mb-0.5">{children}</h3>;
+      },
+      ul({ children }) {
+        return <ul className="list-disc list-inside my-1 space-y-0.5">{children}</ul>;
+      },
+      ol({ children }) {
+        return <ol className="list-decimal list-inside my-1 space-y-0.5">{children}</ol>;
+      },
+      blockquote({ children }) {
+        return (
+          <blockquote className="border-l-2 border-[#cba6f7] pl-2.5 my-1 text-[#a6adc8] italic">
+            {children}
+          </blockquote>
+        );
+      },
+      strong({ children }) {
+        return <strong className="font-bold text-white">{children}</strong>;
+      },
+    }),
+    [onAskBot, isLightMode, theme]
+  );
 
-      {/* Blinking cursor for ghost drafts */}
+  return (
+    <div className="text-[13px] leading-relaxed break-words text-[#cdd6f4] font-vscode-ui">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+        {cleanContent}
+      </ReactMarkdown>
       {isDraft && (
-        <span className="inline-block w-1.5 h-3.5 bg-[var(--accent)] animate-pulse align-middle ml-0.5" />
+        <span className="inline-block w-1.5 h-3.5 bg-[#cba6f7] animate-pulse align-middle ml-0.5" />
       )}
     </div>
   );

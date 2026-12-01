@@ -321,6 +321,19 @@ export function registerChatHandlers(io: Server) {
       emitToMessageAudience(io, msg, 'reaction:updated', { messageId: data.messageId, reactions });
     });
 
+    // 8b. Pin / Unpin Message
+    on<{ messageId: string; pinned: boolean }>('message:pin', async (data) => {
+      if (!isId(data.messageId)) return;
+      const msg = await dbService.getMessageById(data.messageId);
+      if (!msg || !canAccessMessage(msg, me.userId)) return;
+
+      emitToMessageAudience(io, msg, 'message:pinned', {
+        messageId: msg.id,
+        pinned: Boolean(data.pinned),
+        pinnedBy: me.username,
+      });
+    });
+
     // 9. Typing Indicator (username comes from the token)
     const emitTyping = (data: { channelId?: unknown; dmRecipientId?: unknown }, isTyping: boolean) => {
       if (isId(data.channelId)) {

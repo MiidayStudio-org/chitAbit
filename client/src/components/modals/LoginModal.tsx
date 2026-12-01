@@ -62,10 +62,10 @@ export const LoginModal: React.FC = () => {
         <div className="p-7 space-y-5">
           {/* Brand header */}
           <div className="text-center">
-            <div className="inline-flex p-3 rounded-lg bg-[#252526] border border-[#3c3c3c] mb-2 text-[#007acc]">
-              <Terminal className="w-7 h-7" />
+            <div className="inline-flex rounded-xl overflow-hidden border border-[#313244] mb-2 shadow-lg">
+              <img src="/logo.jpg" alt="chitAbit logo" className="w-14 h-14 object-cover" />
             </div>
-            <h1 className="text-lg font-bold text-white tracking-tight">ChatAbit</h1>
+            <h1 className="text-lg font-bold text-white tracking-tight">chitAbit</h1>
             <p className="text-xs text-[#858585] mt-0.5">Developer Chat in VS Code</p>
           </div>
 

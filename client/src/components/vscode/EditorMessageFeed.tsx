@@ -26,6 +26,7 @@ import {
   Loader2,
   ExternalLink,
   MessageSquare,
+  Pin,
 } from 'lucide-react';
 
 export type WallpaperMode = 'dots' | 'grid' | 'void';
@@ -44,6 +45,9 @@ export interface EditorMessageFeedProps {
   unreadCount?: number;
   highlightMessageId?: string | null;
   wallpaperMode?: WallpaperMode;
+  pinnedMessageIds?: Set<string>;
+  onTogglePin?: (message: Message) => void;
+  onHighlightMessage?: (messageId: string) => void;
   onEdit: (messageId: string, currentContent: string) => void;
   onDelete: (messageId: string) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
@@ -143,6 +147,9 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
   unreadCount = 0,
   highlightMessageId = null,
   wallpaperMode = 'dots',
+  pinnedMessageIds,
+  onTogglePin,
+  onHighlightMessage,
   onEdit,
   onDelete,
   onToggleReaction,
@@ -157,6 +164,12 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
   const feedScrollRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    msg: Message;
+    actualBody: string;
+  } | null>(null);
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(() => {
     try {
       const saved = localStorage.getItem('chatabit_bookmarks');
@@ -184,6 +197,34 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
       setCopiedId(msgId);
       setTimeout(() => setCopiedId((prev) => (prev === msgId ? null : prev)), 1500);
     });
+  };
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const close = () => setContextMenu(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [contextMenu]);
+
+  const scrollToReplyTarget = (quoteText: string, explicitId?: string) => {
+    let targetId = explicitId;
+    if (!targetId) {
+      const colonIdx = quoteText.indexOf(': ');
+      const targetSender = quoteText.startsWith('@') && colonIdx > 0 ? quoteText.slice(1, colonIdx) : null;
+      const snippet = colonIdx > 0 ? quoteText.slice(colonIdx + 2).trim() : quoteText.trim();
+      const match = messages.find(
+        (m) =>
+          (!targetSender || m.sender_username === targetSender) &&
+          snippet.length > 0 &&
+          m.content.includes(snippet.slice(0, 30))
+      );
+      if (match) targetId = match.id;
+    }
+    if (targetId) {
+      const el = document.getElementById(`msg-${targetId}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      onHighlightMessage?.(targetId);
+    }
   };
 
   useEffect(() => {
@@ -269,12 +310,13 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
       : {};
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#050507]" style={wallpaperStyle}>
+    <div className="flex-1 flex overflow-hidden bg-[#1e1e2e] relative" style={wallpaperStyle}>
       <div
         ref={feedScrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-1.5 select-text text-[14px]"
+        className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 select-text text-[14px]"
       >
+        <div className="max-w-4xl mx-auto w-full flex flex-col">
         {hasMoreOlderMessages && (
           <div className="flex justify-center py-2 mb-2">
             <button
@@ -309,8 +351,10 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
 
         {messages.map((msg, idx) => {
           const prevMsg = idx > 0 ? messages[idx - 1] : null;
+          const nextMsg = idx < messages.length - 1 ? messages[idx + 1] : null;
           const currLabel = getDateDividerLabel(msg.created_at);
           const prevLabel = prevMsg ? getDateDividerLabel(prevMsg.created_at) : null;
+          const nextLabel = nextMsg ? getDateDividerLabel(nextMsg.created_at) : null;
           const showDateDivider = currLabel !== prevLabel;
 
           const isMe = msg.sender_id === currentUser?.id;
@@ -320,7 +364,31 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
             prevMsg!.sender_id === msg.sender_id &&
             !msg.deleted_at &&
             !prevMsg!.deleted_at &&
-            msg.created_at - prevMsg!.created_at < 5 * 60 * 1000;
+            msg.created_at - prevMsg!.created_at < 2 * 60 * 1000;
+
+          const isSameSenderAsNext =
+            Boolean(nextMsg) &&
+            currLabel === nextLabel &&
+            nextMsg!.sender_id === msg.sender_id &&
+            !msg.deleted_at &&
+            !nextMsg!.deleted_at &&
+            nextMsg!.created_at - msg.created_at < 2 * 60 * 1000;
+
+          const bubbleRadiusClass = isMe
+            ? isSameSenderAsPrev && isSameSenderAsNext
+              ? 'rounded-2xl rounded-r-md'
+              : isSameSenderAsPrev
+              ? 'rounded-2xl rounded-tr-md'
+              : isSameSenderAsNext
+              ? 'rounded-2xl rounded-br-md rounded-tr-sm'
+              : 'rounded-2xl rounded-tr-sm'
+            : isSameSenderAsPrev && isSameSenderAsNext
+            ? 'rounded-2xl rounded-l-md'
+            : isSameSenderAsPrev
+            ? 'rounded-2xl rounded-tl-md'
+            : isSameSenderAsNext
+            ? 'rounded-2xl rounded-bl-md rounded-tl-sm'
+            : 'rounded-2xl rounded-tl-sm';
 
           const isHovered = hoveredId === msg.id;
           const isHighlighted = highlightMessageId === msg.id;
@@ -369,7 +437,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                 onMouseLeave={() => setHoveredId(null)}
                 className={`group relative flex items-end gap-2.5 ${
                   isMe ? 'justify-end' : 'justify-start'
-                } ${isSameSenderAsPrev ? 'mt-0.5' : 'mt-3'}`}
+                } ${isSameSenderAsPrev ? 'mt-1' : 'mt-3'}`}
               >
                 {/* Incoming Avatar (Left side, shown on first/non-grouped or bottom of group) */}
                 {!isMe && (
@@ -396,14 +464,24 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
 
                 {/* Message Bubble */}
                 <div
-                  className={`relative max-w-[82%] sm:max-w-[70%] px-3.5 py-2.5 shadow-md transition-all ${
+                  onContextMenu={(e) => {
+                    if (isDeleted) return;
+                    e.preventDefault();
+                    setContextMenu({
+                      x: Math.min(e.clientX, window.innerWidth - 200),
+                      y: Math.min(e.clientY, window.innerHeight - 240),
+                      msg,
+                      actualBody,
+                    });
+                  }}
+                  className={`relative max-w-[82%] sm:max-w-[70%] px-3.5 py-2.5 shadow-md transition-all ${bubbleRadiusClass} ${
                     isMe
-                      ? 'bg-[#0F1E22] border border-[#00F0FF]/20 rounded-2xl rounded-tr-sm text-white'
-                      : 'bg-[#111318] border border-white/[0.07] rounded-2xl rounded-tl-sm text-[#E5E7EB]'
+                      ? 'bg-[#2a223d] border border-[#cba6f7]/30 text-[#cdd6f4]'
+                      : 'bg-[#181825] border border-[#313244] text-[#cdd6f4]'
                   } ${
-                    isHighlighted ? 'ring-2 ring-[#00F0FF]/60' : ''
+                    isHighlighted ? 'ring-2 ring-[#cba6f7]' : ''
                   } ${
-                    isBookmarked ? 'border-amber-400/50' : ''
+                    pinnedMessageIds?.has(msg.id) || isBookmarked ? 'border-[#f9e2af]/60' : ''
                   }`}
                 >
                   {/* Floating Action Pill on Hover */}
@@ -470,9 +548,23 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                           <Copy className="w-3.5 h-3.5" />
                         )}
                       </button>
+                      {onTogglePin && (
+                        <button
+                          type="button"
+                          title={pinnedMessageIds?.has(msg.id) ? 'Unpin from top' : 'Pin to top'}
+                          onClick={() => onTogglePin(msg)}
+                          className={`p-1.5 rounded-lg hover:bg-white/[0.06] cursor-pointer ${
+                            pinnedMessageIds?.has(msg.id)
+                              ? 'text-[#cba6f7]'
+                              : 'text-[#8B919E] hover:text-[#cba6f7]'
+                          }`}
+                        >
+                          <Pin className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        title={isBookmarked ? 'Unpin / Unbookmark' : 'Pin / Bookmark'}
+                        title={isBookmarked ? 'Remove bookmark' : 'Bookmark'}
                         onClick={() => toggleBookmark(msg.id)}
                         className={`p-1.5 rounded-lg hover:bg-white/[0.06] cursor-pointer ${
                           isBookmarked ? 'text-amber-400' : 'text-[#8B919E] hover:text-amber-400'
@@ -519,8 +611,8 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                       <button
                         type="button"
                         onClick={() => openProfileForMsg(msg, false)}
-                        className={`text-[12px] font-semibold hover:underline cursor-pointer ${
-                          msg.sender_is_bot ? 'text-[#00F0FF]' : 'text-[#38BDF8]'
+                        className={`text-[12px] font-semibold font-vscode-code hover:underline cursor-pointer ${
+                          msg.sender_is_bot ? 'text-[#89b4fa]' : 'text-[#cba6f7]'
                         }`}
                       >
                         @{msg.sender_username}
@@ -533,11 +625,16 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                     </div>
                   )}
 
-                  {/* Telegram-Style Quoted Reply Bar Inside Bubble */}
+                  {/* Telegram-Style Quoted Reply Bar Inside Bubble (Click to scroll to original) */}
                   {replyQuote && (
-                    <div className="mb-1.5 pl-2.5 py-1 pr-2 rounded-lg bg-black/25 border-l-2 border-[#00F0FF] text-[12px] text-[#9CA3AF] truncate">
+                    <button
+                      type="button"
+                      onClick={() => scrollToReplyTarget(replyQuote!, msg.reply_to?.id)}
+                      title="Jump to original message"
+                      className="w-full text-left mb-1.5 pl-2.5 py-1 pr-2 rounded-lg bg-[#11111b]/60 hover:bg-[#11111b]/90 border-l-2 border-[#cba6f7] text-[12px] text-[#a6adc8] truncate cursor-pointer transition-colors block"
+                    >
                       {replyQuote}
-                    </div>
+                    </button>
                   )}
 
                   {/* Message Body / Developer Code Bubble */}
@@ -546,7 +643,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                       Message deleted
                     </div>
                   ) : (
-                    <div className="leading-relaxed break-words">
+                    <div className="leading-relaxed break-words font-vscode-code text-[13px]">
                       <HighlightedMessageBody
                         rawContent={actualBody}
                         messageLanguage={msgLang}
@@ -637,11 +734,13 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                           {formatTime(msg.created_at)}
                         </span>
                         {isMe && !isDeleted && (
-                          <span className="text-[#10B981]">
+                          <span>
                             {msg.status === 'pending' ? (
-                              <Check className="w-3 h-3 text-[#6B7280]" />
+                              <Check className="w-3 h-3 text-[#6c7086]" />
+                            ) : msg.read_at || activeChat?.type === 'channel' || activeChat?.id === currentUser?.id ? (
+                              <CheckCheck className="w-3.5 h-3.5 text-[#a6e3a1]" />
                             ) : (
-                              <CheckCheck className="w-3.5 h-3.5 text-[#10B981]" />
+                              <Check className="w-3.5 h-3.5 text-[#a6e3a1]" />
                             )}
                           </span>
                         )}
@@ -688,7 +787,84 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
         )}
 
         <div ref={bottomRef} />
+        </div>
       </div>
+
+      {/* Right-Click Message Context Menu */}
+      {contextMenu && (
+        <div
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+          onClick={(e) => e.stopPropagation()}
+          className="fixed z-50 w-48 bg-[#181825] border border-[#313244] rounded-xl shadow-2xl py-1.5 text-xs text-[#cdd6f4] select-none"
+        >
+          {onReply && (
+            <button
+              type="button"
+              onClick={() => {
+                onReply(contextMenu.msg);
+                setContextMenu(null);
+              }}
+              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+            >
+              <Reply className="w-3.5 h-3.5 text-[#cba6f7]" />
+              <span>Reply</span>
+            </button>
+          )}
+          {onTogglePin && (
+            <button
+              type="button"
+              onClick={() => {
+                onTogglePin(contextMenu.msg);
+                setContextMenu(null);
+              }}
+              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+            >
+              <Pin className="w-3.5 h-3.5 text-[#f9e2af]" />
+              <span>
+                {pinnedMessageIds?.has(contextMenu.msg.id) ? 'Unpin Message' : 'Pin to Top'}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              handleCopyMessage(contextMenu.msg.id, contextMenu.actualBody);
+              setContextMenu(null);
+            }}
+            className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5 text-[#a6adc8]" />
+            <span>Copy Text</span>
+          </button>
+          {contextMenu.msg.sender_id === currentUser?.id && (
+            <>
+              <div className="my-1 h-px bg-[#313244]" />
+              <button
+                type="button"
+                onClick={() => {
+                  onEdit(contextMenu.msg.id, contextMenu.msg.content);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+              >
+                <Edit2 className="w-3.5 h-3.5 text-[#89b4fa]" />
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onDelete(contextMenu.msg.id);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 text-[#f38ba8] flex items-center gap-2.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 };

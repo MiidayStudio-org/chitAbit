@@ -18,11 +18,13 @@
   --color-vsc-lineHighlight: var(--vscode-line-highlight);
   --color-vsc-selection: var(--vscode-selection);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
 }
 
 :root {
+  --font-vscode-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-vscode-code: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
   /* Default: VS Code Dark+ */
   --bg: #1e1e1e;
   --sidebar: #252526;
@@ -154,9 +156,20 @@ html.light-plus .vscode-link {
   color: #0066cc;
 }
 
+.font-vscode-ui {
+  font-family: var(--font-vscode-ui);
+  font-size: 13px;
+}
+
+.font-vscode-code {
+  font-family: var(--font-vscode-code);
+  font-variant-ligatures: contextual;
+}
+
 /* Shiki token-highlighted message styling */
 .shiki-message-body {
-  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace !important;
+  font-family: var(--font-vscode-code) !important;
+  font-variant-ligatures: contextual !important;
   font-size: 13px !important;
   line-height: 1.5 !important;
   white-space: pre-wrap !important;
