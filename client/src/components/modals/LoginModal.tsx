@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Lock, User as UserIcon, UserPlus, ArrowRight, Terminal } from 'lucide-react';
-import { FileIcon } from '../../utils/fileIcons';
+import { Lock, User as UserIcon, UserPlus, ArrowRight } from 'lucide-react';
+import { BackgroundCodeLayer } from './BackgroundCodeLayer';
 
 export const LoginModal: React.FC = () => {
   const { login, register } = useAuth();
@@ -46,19 +46,10 @@ export const LoginModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs select-none font-mono">
-      <div className="bg-[#1e1e1e] border border-[#3c3c3c] rounded-md w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        {/* VS Code Window Titlebar */}
-        <div className="h-8 bg-[#323233] border-b border-[#252526] px-3 flex items-center justify-between text-xs text-[#cccccc]">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#f88070] inline-block" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#cca700] inline-block" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#89d185] inline-block" />
-            <span className="ml-2 font-semibold text-[#858585]">ChatAbit — Authentication</span>
-          </div>
-          <FileIcon name="ts" size={14} />
-        </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#050507] select-none font-mono">
+      <BackgroundCodeLayer />
 
+      <div className="relative z-10 bg-[#1e1e1e]/95 backdrop-blur-md border border-[#3c3c3c] rounded-md w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="p-7 space-y-5">
           {/* Brand header */}
           <div className="text-center">
@@ -178,7 +169,13 @@ export const LoginModal: React.FC = () => {
               disabled={loading || !username.trim() || !password}
               className="w-full py-2 bg-[#007acc] hover:bg-[#0062a3] disabled:opacity-40 text-white rounded text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-sm mt-3"
             >
-              <span>{loading ? 'Authenticating...' : tab === 'login' ? 'Open Workspace' : 'Register Developer'}</span>
+              <span>
+                {loading
+                  ? 'Authenticating...'
+                  : tab === 'login'
+                  ? 'Open Workspace'
+                  : 'Register Developer'}
+              </span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>
