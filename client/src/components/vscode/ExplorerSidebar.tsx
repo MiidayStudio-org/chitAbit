@@ -22,6 +22,7 @@ import {
   Radio,
   BellOff,
   Archive,
+  PanelLeft,
 } from 'lucide-react';
 
 export interface ExplorerSidebarProps {
@@ -38,6 +39,8 @@ export interface ExplorerSidebarProps {
   isBotTyping?: boolean;
   isConnected?: boolean;
   isSettingsOpen?: boolean;
+  isExplorerOpen?: boolean;
+  onToggleExplorer?: () => void;
   onSelectChat: (chat: ActiveChat) => void;
   onCreateChannel?: () => void;
   onOpenCommandPalette?: () => void;
@@ -85,6 +88,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
   isBotTyping = false,
   isConnected = true,
   isSettingsOpen = false,
+  isExplorerOpen: controlledExplorerOpen,
+  onToggleExplorer,
   onSelectChat,
   onOpenCommandPalette,
   onOpenDeepSearch,
@@ -100,7 +105,17 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
   const [isGroupsOpen, setIsGroupsOpen] = useState(true);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [panelMode, setPanelMode] = useState<'explorer' | 'discovery'>('explorer');
-  const [isExplorerPanelOpen, setIsExplorerPanelOpen] = useState(true);
+  const [internalExplorerOpen, setInternalExplorerOpen] = useState(true);
+  const isExplorerPanelOpen =
+    controlledExplorerOpen !== undefined ? controlledExplorerOpen : internalExplorerOpen;
+  const setIsExplorerPanelOpen = (updater: boolean | ((prev: boolean) => boolean)) => {
+    const next = typeof updater === 'function' ? updater(isExplorerPanelOpen) : updater;
+    if (onToggleExplorer) {
+      if (next !== isExplorerPanelOpen) onToggleExplorer();
+    } else {
+      setInternalExplorerOpen(next);
+    }
+  };
   const [chatFolder, setChatFolder] = useState<string>('channels');
   const [customFolders, setCustomFolders] = useState<string[]>(() => {
     try {
@@ -415,6 +430,16 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
           >
             <MapPin className="w-5 h-5" />
           </button>
+
+          {/* Add Friend (UserPlus) */}
+          <button
+            type="button"
+            title="Find / Add Friend"
+            onClick={onOpenAddFriend}
+            className="w-full h-11 flex items-center justify-center border-l-2 border-transparent text-[#858585] hover:text-[#cccccc] transition-colors cursor-pointer"
+          >
+            <UserPlus className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Bottom-Pinned User Avatar + Settings Gear */}
@@ -487,11 +512,11 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
           <button
             type="button"
-            onClick={onOpenAddFriend}
-            title="Find / Add Registered User"
+            onClick={() => setIsExplorerPanelOpen(false)}
+            title="Close Explorer"
             className="p-1 text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c] rounded-sm transition-colors cursor-pointer"
           >
-            <UserPlus className="w-3.5 h-3.5" />
+            <PanelLeft className="w-3.5 h-3.5" />
           </button>
         </div>
 

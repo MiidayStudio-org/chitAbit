@@ -91,6 +91,28 @@ function extractFirstUrl(text: string): string | null {
   return match ? match[0] : null;
 }
 
+const CHANNEL_USER_PALETTE = [
+  '#3794ff',
+  '#89d185',
+  '#cca700',
+  '#f48771',
+  '#4ec9b0',
+  '#c586c0',
+  '#ce9178',
+  '#dcdcaa',
+];
+
+function getSenderAccentColor(senderKey: string, isMe: boolean, isChannel: boolean): string {
+  if (!isChannel) {
+    return isMe ? '#3794ff' : '#89d185';
+  }
+  let hash = 0;
+  for (let i = 0; i < senderKey.length; i++) {
+    hash = (hash * 31 + senderKey.charCodeAt(i)) >>> 0;
+  }
+  return CHANNEL_USER_PALETTE[hash % CHANNEL_USER_PALETTE.length];
+}
+
 const LinkPreviewCard: React.FC<{ url: string }> = ({ url }) => {
   const [preview, setPreview] = useState<{
     title?: string;
@@ -385,9 +407,11 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
 
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center py-20 select-none">
-            <div className="w-12 h-12 rounded-2xl bg-[#111318] border border-white/[0.08] flex items-center justify-center mb-3 text-[#00F0FF] shadow-lg">
-              <MessageSquare className="w-5 h-5" />
-            </div>
+            <img
+              src="/logo.jpg"
+              alt="chitAbit"
+              className="w-12 h-12 rounded-xl object-cover mb-3"
+            />
             <h3 className="text-[15px] font-semibold text-white mb-1">
               {activeChat?.type === 'channel' ? `#${activeChat.name}` : activeChat?.displayName || activeChat?.name}
             </h3>
@@ -406,13 +430,18 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
           const showDateDivider = currLabel !== prevLabel;
 
           const isMe = msg.sender_id === currentUser?.id;
+          const accentColor = getSenderAccentColor(
+            msg.sender_id || msg.sender_username,
+            isMe,
+            activeChat?.type === 'channel'
+          );
           const isSameSenderAsPrev =
             Boolean(prevMsg) &&
             !showDateDivider &&
             prevMsg!.sender_id === msg.sender_id &&
             !msg.deleted_at &&
             !prevMsg!.deleted_at &&
-            msg.created_at - prevMsg!.created_at < 2 * 60 * 1000;
+            msg.created_at - prevMsg!.created_at < 5 * 60 * 1000;
 
           const isSameSenderAsNext =
             Boolean(nextMsg) &&
@@ -420,7 +449,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
             nextMsg!.sender_id === msg.sender_id &&
             !msg.deleted_at &&
             !nextMsg!.deleted_at &&
-            nextMsg!.created_at - msg.created_at < 2 * 60 * 1000;
+            nextMsg!.created_at - msg.created_at < 5 * 60 * 1000;
 
           const bubbleRadiusClass = isMe
             ? isSameSenderAsPrev && isSameSenderAsNext
@@ -510,28 +539,53 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                   </div>
                 )}
 
-                {/* Message Bubble */}
+                {/* Message Column: @username above -> Bubble -> Timestamp below */}
                 <div
-                  onContextMenu={(e) => {
-                    if (isDeleted) return;
-                    e.preventDefault();
-                    setContextMenu({
-                      x: Math.min(e.clientX, window.innerWidth - 200),
-                      y: Math.min(e.clientY, window.innerHeight - 240),
-                      msg,
-                      actualBody,
-                    });
-                  }}
-                  className={`relative max-w-[82%] sm:max-w-[70%] px-3.5 py-2.5 shadow-md transition-all ${bubbleRadiusClass} ${
-                    isMe
-                      ? 'bg-[#2a223d] border border-[#007acc]/30 text-[#cccccc]'
-                      : 'bg-[#252526] border border-[#3c3c3c] text-[#cccccc]'
-                  } ${
-                    isHighlighted ? 'ring-2 ring-[#007acc]' : ''
-                  } ${
-                    pinnedMessageIds?.has(msg.id) || isBookmarked ? 'border-[#cca700]/60' : ''
+                  className={`flex flex-col max-w-[82%] sm:max-w-[70%] ${
+                    isMe ? 'items-end' : 'items-start'
                   }`}
                 >
+                  {/* @username Header ABOVE Incoming Bubble (hidden within 5-min group) */}
+                  {!isMe && !isSameSenderAsPrev && (
+                    <div className="flex items-center gap-1.5 mb-1 px-1 select-none">
+                      <button
+                        type="button"
+                        onClick={() => openProfileForMsg(msg, false)}
+                        style={{ color: msg.sender_is_bot ? '#3794ff' : accentColor }}
+                        className="text-[12px] font-semibold font-vscode-code hover:underline cursor-pointer"
+                      >
+                        @{msg.sender_username}
+                      </button>
+                      {msg.sender_is_bot && (
+                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#007acc]/20 text-[#3794ff] font-mono uppercase">
+                          AI
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Message Box: Left Accent Line + Right Shadow */}
+                  <div
+                    onContextMenu={(e) => {
+                      if (isDeleted) return;
+                      e.preventDefault();
+                      setContextMenu({
+                        x: Math.min(e.clientX, window.innerWidth - 200),
+                        y: Math.min(e.clientY, window.innerHeight - 240),
+                        msg,
+                        actualBody,
+                      });
+                    }}
+                    style={{
+                      borderLeftColor: accentColor,
+                      boxShadow: `inset 12px 0 18px -12px ${accentColor}75`,
+                    }}
+                    className={`relative w-full px-3.5 py-2 border-l-[3px] text-[#cccccc] transition-all ${
+                      isHighlighted ? 'ring-1 ring-[#007acc]' : ''
+                    } ${
+                      pinnedMessageIds?.has(msg.id) || isBookmarked ? 'ring-1 ring-[#cca700]/60' : ''
+                    }`}
+                  >
                   {/* Floating Action Pill on Hover */}
                   {!isDeleted && isHovered && (
                     <div
@@ -649,26 +703,6 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Colored @username Header on Incoming Bubbles */}
-                  {!isMe && !isSameSenderAsPrev && (
-                    <div className="flex items-center gap-1.5 mb-1 select-none">
-                      <button
-                        type="button"
-                        onClick={() => openProfileForMsg(msg, false)}
-                        className={`text-[12px] font-semibold font-vscode-code hover:underline cursor-pointer ${
-                          msg.sender_is_bot ? 'text-[#3794ff]' : 'text-[#007acc]'
-                        }`}
-                      >
-                        @{msg.sender_username}
-                      </button>
-                      {msg.sender_is_bot && (
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#00F0FF]/15 text-[#00F0FF] font-mono uppercase">
-                          AI
-                        </span>
                       )}
                     </div>
                   )}
@@ -900,52 +934,56 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                     </div>
                   )}
 
-                  {/* Bottom-Right Timestamp + Single/Double Read-Receipt Ticks */}
-                  <div className="mt-1 flex items-center justify-end gap-1.5 select-none">
-                    {msg.edited_at && !isDeleted && (
-                      <span className="text-[10px] text-[#6B7280] italic">edited</span>
-                    )}
-
-                    {msg.status === 'failed' ? (
-                      <button
-                        type="button"
-                        onClick={() => onRetryMessage?.(msg)}
-                        className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-1 font-medium underline cursor-pointer"
-                      >
-                        <AlertCircle className="w-3 h-3" />
-                        <span>Failed · Retry</span>
-                      </button>
-                    ) : (
-                      <>
-                        <span className="text-[10px] text-[#6B7280] font-mono">
-                          {formatTime(msg.created_at)}
-                        </span>
-                        {isMe && !isDeleted && (() => {
-                          const isChannel = activeChat?.type === 'channel';
-                          const isSavedSelf = activeChat?.id === currentUser?.id;
-                          const isReadByOthers = isChannel
-                            ? channelReaders.some(
-                                (r) => r.userId !== currentUser?.id && r.lastReadAt >= msg.created_at
-                              )
-                            : isSavedSelf
-                            ? false
-                            : Boolean(msg.read_at);
-
-                          return (
-                            <span>
-                              {msg.status === 'pending' ? (
-                                <Check className="w-3 h-3 text-[#858585]" />
-                              ) : isReadByOthers ? (
-                                <CheckCheck className="w-3.5 h-3.5 text-[#89d185]" />
-                              ) : (
-                                <Check className="w-3 h-3 text-[#858585]" />
-                              )}
-                            </span>
-                          );
-                        })()}
-                      </>
-                    )}
                   </div>
+
+                  {/* Timestamp + Ticks BELOW Bubble (shown on last message of 5-min group) */}
+                  {(!isSameSenderAsNext || msg.status === 'failed' || Boolean(msg.edited_at)) && (
+                    <div className="mt-1 px-1 flex items-center justify-end gap-1.5 select-none">
+                      {msg.edited_at && !isDeleted && (
+                        <span className="text-[10px] text-[#858585] italic">edited</span>
+                      )}
+
+                      {msg.status === 'failed' ? (
+                        <button
+                          type="button"
+                          onClick={() => onRetryMessage?.(msg)}
+                          className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-1 font-medium underline cursor-pointer"
+                        >
+                          <AlertCircle className="w-3 h-3" />
+                          <span>Failed · Retry</span>
+                        </button>
+                      ) : (
+                        <>
+                          <span className="text-[10px] text-[#858585] font-mono">
+                            {formatTime(msg.created_at)}
+                          </span>
+                          {isMe && !isDeleted && (() => {
+                            const isChannel = activeChat?.type === 'channel';
+                            const isSavedSelf = activeChat?.id === currentUser?.id;
+                            const isReadByOthers = isChannel
+                              ? channelReaders.some(
+                                  (r) => r.userId !== currentUser?.id && r.lastReadAt >= msg.created_at
+                                )
+                              : isSavedSelf
+                              ? false
+                              : Boolean(msg.read_at);
+
+                            return (
+                              <span>
+                                {msg.status === 'pending' ? (
+                                  <Check className="w-3 h-3 text-[#858585]" />
+                                ) : isReadByOthers ? (
+                                  <CheckCheck className="w-3.5 h-3.5 text-[#89d185]" />
+                                ) : (
+                                  <Check className="w-3 h-3 text-[#858585]" />
+                                )}
+                              </span>
+                            );
+                          })()}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

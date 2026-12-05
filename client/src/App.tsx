@@ -48,6 +48,7 @@ import {
   Radio,
   Lock,
   Shield,
+  PanelLeft,
 } from 'lucide-react';
 import { applyTheme } from './utils/themeRegistry';
 import {
@@ -94,6 +95,7 @@ export const App: React.FC = () => {
   // Navigation & Theme State
   const [navTab, setNavTab] = useState<NavigationTab>('explorer');
   const [isSidebarVisible, setIsSidebarVisible] = useState<boolean>(true);
+  const [isExplorerOpen, setIsExplorerOpen] = useState<boolean>(true);
   const [colorTheme, setColorTheme] = useState<string>(() => {
     return localStorage.getItem('chitabit_theme') || 'dark-plus';
   });
@@ -1735,6 +1737,8 @@ export const App: React.FC = () => {
           isBotTyping={isBotTyping}
           isConnected={Boolean(socket?.connected) || !socketEnabled}
           isSettingsOpen={activeTab?.type === 'settings'}
+          isExplorerOpen={isExplorerOpen}
+          onToggleExplorer={() => setIsExplorerOpen((prev) => !prev)}
           onCreateChannel={() => setIsCreateChannelOpen(true)}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onOpenDeepSearch={() => setIsDeepSearchOpen(true)}
@@ -1769,14 +1773,19 @@ export const App: React.FC = () => {
           <>
             <header className="h-14 px-5 bg-[#090A0E]/90 backdrop-blur-md border-b border-white/[0.07] flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsSidebarVisible((prev) => !prev)}
-                  className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
-                  title={isSidebarVisible ? 'Close Sidebar' : 'Open Sidebar'}
-                >
-                  <Menu className="w-4 h-4" />
-                </button>
+                {(!isExplorerOpen || !isSidebarVisible) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isSidebarVisible) setIsSidebarVisible(true);
+                      if (!isExplorerOpen) setIsExplorerOpen(true);
+                    }}
+                    className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                    title="Open Explorer"
+                  >
+                    <PanelLeft className="w-4 h-4" />
+                  </button>
+                )}
                 <h1 className="text-[15px] font-semibold text-white">Settings</h1>
                 <span className="text-[12px] text-[#6B7280] hidden sm:inline">
                   Profile, appearance & preferences
@@ -1808,14 +1817,19 @@ export const App: React.FC = () => {
             {/* Compact VS Code Editor Tab Bar (h-9 bg-[#252526] border-b border-[#3c3c3c]) */}
             <div className="h-9 bg-[#252526] border-b border-[#3c3c3c] flex items-center justify-between px-2 gap-2 flex-shrink-0">
               <div className="flex items-center h-full overflow-x-auto no-scrollbar gap-0.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setIsSidebarVisible((prev) => !prev)}
-                  className="p-1.5 rounded text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/50 cursor-pointer flex-shrink-0"
-                  title={isSidebarVisible ? 'Close Sidebar' : 'Open Sidebar'}
-                >
-                  <Menu className="w-4 h-4" />
-                </button>
+                {(!isExplorerOpen || !isSidebarVisible) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isSidebarVisible) setIsSidebarVisible(true);
+                      if (!isExplorerOpen) setIsExplorerOpen(true);
+                    }}
+                    className="p-1.5 rounded text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/50 cursor-pointer flex-shrink-0"
+                    title="Open Explorer"
+                  >
+                    <PanelLeft className="w-4 h-4" />
+                  </button>
+                )}
 
                 {openTabs.map((tab) => {
                   const isActive = tab.id === activeTabId;
