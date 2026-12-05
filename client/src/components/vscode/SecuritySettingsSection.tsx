@@ -126,16 +126,16 @@ export const SecuritySettingsSection: React.FC = () => {
   };
 
   return (
-    <div className="mt-8 pt-6 border-t border-[#313244] space-y-6 font-vscode-ui">
+    <div className="mt-8 pt-6 border-t border-[#3c3c3c] space-y-6 font-vscode-ui">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Shield className="w-4 h-4 text-[#cba6f7]" />
-          <h3 className="text-sm font-semibold text-[#cdd6f4]">
+          <Shield className="w-4 h-4 text-[#007acc]" />
+          <h3 className="text-sm font-semibold text-[#cccccc]">
             Security, Privacy, Storage & Discovery
           </h3>
         </div>
         {savedNotice && (
-          <span className="text-xs text-[#a6e3a1] flex items-center gap-1">
+          <span className="text-xs text-[#89d185] flex items-center gap-1">
             <Check className="w-3.5 h-3.5" />
             {savedNotice}
           </span>
@@ -143,14 +143,14 @@ export const SecuritySettingsSection: React.FC = () => {
       </div>
 
       {/* App Lock Passcode */}
-      <div className="p-4 rounded-lg bg-[#11111b] border border-[#313244] space-y-2.5">
+      <div className="p-4 rounded-lg bg-[#181818] border border-[#3c3c3c] space-y-2.5">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-xs font-semibold text-[#cdd6f4] flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-[#cba6f7]" />
+            <div className="text-xs font-semibold text-[#cccccc] flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-[#007acc]" />
               <span>App Lock Passcode</span>
             </div>
-            <p className="text-[11px] text-[#6c7086]">
+            <p className="text-[11px] text-[#858585]">
               Lock the workspace with a local passcode when idle or reloading.
             </p>
           </div>
@@ -158,7 +158,7 @@ export const SecuritySettingsSection: React.FC = () => {
             type="checkbox"
             checked={settings.app_lock_enabled}
             onChange={(e) => void updateSecurity({ appLockEnabled: e.target.checked }, 'App Lock updated')}
-            className="accent-[#cba6f7] cursor-pointer"
+            className="accent-[#007acc] cursor-pointer"
           />
         </div>
         <div className="flex gap-2">
@@ -167,7 +167,7 @@ export const SecuritySettingsSection: React.FC = () => {
             value={passcodeInput}
             onChange={(e) => setPasscodeInput(e.target.value)}
             placeholder="Set 4+ digit passcode"
-            className="flex-1 bg-[#181825] border border-[#313244] rounded px-2.5 py-1 text-xs text-[#cdd6f4] outline-none focus:border-[#cba6f7]"
+            className="flex-1 bg-[#252526] border border-[#3c3c3c] rounded px-2.5 py-1 text-xs text-[#cccccc] outline-none focus:border-[#007acc]"
           />
           <button
             type="button"
@@ -180,7 +180,7 @@ export const SecuritySettingsSection: React.FC = () => {
                 setPasscodeInput('');
               }
             }}
-            className="px-3 py-1 rounded bg-[#cba6f7] text-[#11111b] text-xs font-semibold cursor-pointer"
+            className="px-3 py-1 rounded bg-[#007acc] text-white text-xs font-semibold cursor-pointer"
           >
             Save
           </button>
@@ -188,14 +188,14 @@ export const SecuritySettingsSection: React.FC = () => {
       </div>
 
       {/* Two-Step Verification (2FA) & E2EE Keys */}
-      <div className="p-4 rounded-lg bg-[#11111b] border border-[#313244] space-y-3">
+      <div className="p-4 rounded-lg bg-[#181818] border border-[#3c3c3c] space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-xs font-semibold text-[#cdd6f4] flex items-center gap-1.5">
-              <KeyRound className="w-3.5 h-3.5 text-[#a6e3a1]" />
+            <div className="text-xs font-semibold text-[#cccccc] flex items-center gap-1.5">
+              <KeyRound className="w-3.5 h-3.5 text-[#89d185]" />
               <span>Two-Step Verification (2FA) & ECDH Keys</span>
             </div>
-            <p className="text-[11px] text-[#6c7086]">
+            <p className="text-[11px] text-[#858585]">
               Username-only discovery (no phone number required) with optional 2FA PIN and Web Crypto ECDH keys.
             </p>
           </div>
@@ -203,7 +203,7 @@ export const SecuritySettingsSection: React.FC = () => {
             type="checkbox"
             checked={settings.two_fa_enabled}
             onChange={(e) => void updateSecurity({ twoFaEnabled: e.target.checked }, '2FA updated')}
-            className="accent-[#cba6f7] cursor-pointer"
+            className="accent-[#007acc] cursor-pointer"
           />
         </div>
 
@@ -213,7 +213,7 @@ export const SecuritySettingsSection: React.FC = () => {
             value={twoFaPinInput}
             onChange={(e) => setTwoFaPinInput(e.target.value)}
             placeholder="Set 2FA PIN"
-            className="flex-1 bg-[#181825] border border-[#313244] rounded px-2.5 py-1 text-xs text-[#cdd6f4] outline-none focus:border-[#cba6f7]"
+            className="flex-1 bg-[#252526] border border-[#3c3c3c] rounded px-2.5 py-1 text-xs text-[#cccccc] outline-none focus:border-[#007acc]"
           />
           <button
             type="button"
@@ -226,14 +226,14 @@ export const SecuritySettingsSection: React.FC = () => {
                 setTwoFaPinInput('');
               }
             }}
-            className="px-3 py-1 rounded bg-[#313244] hover:bg-[#45475a] text-[#cdd6f4] text-xs font-semibold cursor-pointer"
+            className="px-3 py-1 rounded bg-[#3c3c3c] hover:bg-[#474747] text-[#cccccc] text-xs font-semibold cursor-pointer"
           >
             Set PIN
           </button>
           <button
             type="button"
             onClick={() => void publishEcdhKey()}
-            className="px-3 py-1 rounded bg-[#a6e3a1]/20 border border-[#a6e3a1]/40 text-[#a6e3a1] text-xs font-semibold cursor-pointer"
+            className="px-3 py-1 rounded bg-[#89d185]/20 border border-[#89d185]/40 text-[#89d185] text-xs font-semibold cursor-pointer"
           >
             {settings.public_key_jwk ? 'Rotate E2EE Key' : 'Enable E2EE Key'}
           </button>
@@ -241,9 +241,9 @@ export const SecuritySettingsSection: React.FC = () => {
       </div>
 
       {/* Granular Privacy Controls */}
-      <div className="p-4 rounded-lg bg-[#11111b] border border-[#313244] space-y-2.5">
-        <div className="text-xs font-semibold text-[#cdd6f4] flex items-center gap-1.5">
-          <Lock className="w-3.5 h-3.5 text-[#a6e3a1]" />
+      <div className="p-4 rounded-lg bg-[#181818] border border-[#3c3c3c] space-y-2.5">
+        <div className="text-xs font-semibold text-[#cccccc] flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 text-[#89d185]" />
           <span>Granular Privacy Controls</span>
         </div>
         {(
@@ -255,11 +255,11 @@ export const SecuritySettingsSection: React.FC = () => {
           ] as const
         ).map((item) => (
           <div key={item.key} className="flex items-center justify-between text-xs">
-            <span className="text-[#a6adc8]">{item.label}</span>
+            <span className="text-[#9d9d9d]">{item.label}</span>
             <select
               value={item.value}
               onChange={(e) => void updatePrivacy({ [item.key]: e.target.value as PrivacyScope })}
-              className="bg-[#181825] border border-[#313244] rounded px-2.5 py-1 text-xs text-[#cdd6f4] outline-none"
+              className="bg-[#252526] border border-[#3c3c3c] rounded px-2.5 py-1 text-xs text-[#cccccc] outline-none"
             >
               <option value="everyone">Everyone</option>
               <option value="contacts">Contacts</option>
@@ -270,16 +270,16 @@ export const SecuritySettingsSection: React.FC = () => {
       </div>
 
       {/* Location Discovery & 4GB Storage Tier */}
-      <div className="p-4 rounded-lg bg-[#11111b] border border-[#313244] space-y-3">
+      <div className="p-4 rounded-lg bg-[#181818] border border-[#3c3c3c] space-y-3">
         <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#cdd6f4]">
-            <MapPin className="w-3.5 h-3.5 text-[#cba6f7]" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#cccccc]">
+            <MapPin className="w-3.5 h-3.5 text-[#007acc]" />
             <span>Developer Discovery City</span>
           </div>
           <select
             value={settings.city}
             onChange={(e) => void updateSecurity({ city: e.target.value }, 'City updated')}
-            className="bg-[#181825] border border-[#313244] rounded px-2.5 py-1 text-xs text-[#cdd6f4] outline-none"
+            className="bg-[#252526] border border-[#3c3c3c] rounded px-2.5 py-1 text-xs text-[#cccccc] outline-none"
           >
             {['Vasai-Virar', 'Mumbai', 'Bengaluru', 'Pune', 'Remote'].map((c) => (
               <option key={c} value={c}>
@@ -290,8 +290,8 @@ export const SecuritySettingsSection: React.FC = () => {
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs text-[#cdd6f4]">
-            <HardDrive className="w-3.5 h-3.5 text-[#89b4fa]" />
+          <div className="flex items-center gap-1.5 text-xs text-[#cccccc]">
+            <HardDrive className="w-3.5 h-3.5 text-[#3794ff]" />
             <span>Pro Cloud Storage Tier (4 GB max upload vs 2 GB standard)</span>
           </div>
           <input
@@ -300,15 +300,15 @@ export const SecuritySettingsSection: React.FC = () => {
             onChange={(e) =>
               void updateSecurity({ proStorageTier: e.target.checked }, 'Storage tier updated')
             }
-            className="accent-[#cba6f7] cursor-pointer"
+            className="accent-[#007acc] cursor-pointer"
           />
         </div>
       </div>
 
       {/* Active Multi-Device Sessions */}
-      <div className="p-4 rounded-lg bg-[#11111b] border border-[#313244] space-y-2.5">
-        <div className="text-xs font-semibold text-[#cdd6f4] flex items-center gap-1.5">
-          <Smartphone className="w-3.5 h-3.5 text-[#cba6f7]" />
+      <div className="p-4 rounded-lg bg-[#181818] border border-[#3c3c3c] space-y-2.5">
+        <div className="text-xs font-semibold text-[#cccccc] flex items-center gap-1.5">
+          <Smartphone className="w-3.5 h-3.5 text-[#007acc]" />
           <span>Active Sessions ({sessions.length})</span>
         </div>
 
@@ -316,16 +316,16 @@ export const SecuritySettingsSection: React.FC = () => {
           {sessions.map((s) => (
             <div
               key={s.id}
-              className="flex items-center justify-between px-3 py-2 rounded bg-[#181825] border border-[#313244] text-xs"
+              className="flex items-center justify-between px-3 py-2 rounded bg-[#252526] border border-[#3c3c3c] text-xs"
             >
               <div>
-                <div className="text-[#cdd6f4] font-vscode-code">
+                <div className="text-[#cccccc] font-vscode-code">
                   {s.device_name}{' '}
                   {s.id === currentSessionId && (
-                    <span className="text-[10px] text-[#a6e3a1] ml-1">(Current)</span>
+                    <span className="text-[10px] text-[#89d185] ml-1">(Current)</span>
                   )}
                 </div>
-                <div className="text-[10px] text-[#6c7086]">
+                <div className="text-[10px] text-[#858585]">
                   IP: {s.ip_address} • Active {new Date(s.last_active_at).toLocaleTimeString()}
                 </div>
               </div>
@@ -333,7 +333,7 @@ export const SecuritySettingsSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void revokeSession(s.id)}
-                  className="p-1 text-[#f38ba8] hover:bg-[#313244] rounded cursor-pointer"
+                  className="p-1 text-[#f48771] hover:bg-[#3c3c3c] rounded cursor-pointer"
                   title="Revoke Session"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

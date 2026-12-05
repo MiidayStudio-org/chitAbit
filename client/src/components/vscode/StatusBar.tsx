@@ -78,23 +78,23 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   return (
     <footer
       aria-label="VS Code Status Bar"
-      className="h-[22px] bg-[#11111b] text-[#cdd6f4] border-t border-[#313244] flex items-center justify-between px-2 text-[11px] font-mono select-none z-30 flex-shrink-0 relative"
+      className="h-[22px] bg-[#181818] text-[#cccccc] border-t border-[#3c3c3c] flex items-center justify-between px-2 text-[11px] font-mono select-none z-30 flex-shrink-0 relative"
     >
       {/* Floating Notification Tray Popover */}
       {isTrayOpen && (
         <div
           ref={trayRef}
-          className="absolute bottom-7 left-24 sm:left-48 z-50 w-80 bg-[#1e1e2e] border-2 border-[#cba6f7] rounded-lg shadow-2xl p-3 text-xs text-[#cdd6f4] animate-in slide-in-from-bottom-2 duration-150"
+          className="absolute bottom-7 left-24 sm:left-48 z-50 w-80 bg-[#1e1e1e] border-2 border-[#007acc] rounded-lg shadow-2xl p-3 text-xs text-[#cccccc] animate-in slide-in-from-bottom-2 duration-150"
         >
-          <div className="flex items-center justify-between pb-2 border-b border-[#313244] mb-2 font-sans font-bold">
-            <div className="flex items-center gap-1.5 text-[#cba6f7]">
+          <div className="flex items-center justify-between pb-2 border-b border-[#3c3c3c] mb-2 font-sans font-bold">
+            <div className="flex items-center gap-1.5 text-[#007acc]">
               <Bell className="w-3.5 h-3.5" />
               <span>Pending Invites ({pendingCount})</span>
             </div>
             <button
               type="button"
               onClick={() => setIsTrayOpen(false)}
-              className="p-0.5 text-[#6c7086] hover:text-[#cdd6f4] rounded cursor-pointer"
+              className="p-0.5 text-[#858585] hover:text-[#cccccc] rounded cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -102,20 +102,20 @@ export const StatusBar: React.FC<StatusBarProps> = ({
 
           <div className="max-h-60 overflow-y-auto space-y-2">
             {pendingCount === 0 ? (
-              <div className="py-4 text-center text-[#6c7086] italic text-[11px]">
+              <div className="py-4 text-center text-[#858585] italic text-[11px]">
                 No pending invites or notifications.
               </div>
             ) : (
               friendRequests.map((req) => (
                 <div
                   key={req.id}
-                  className="p-2 rounded bg-[#181825] border border-[#313244] flex items-center justify-between gap-2"
+                  className="p-2 rounded bg-[#252526] border border-[#3c3c3c] flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2 truncate min-w-0">
-                    <UserPlus className="w-3.5 h-3.5 text-[#89b4fa] flex-shrink-0" />
+                    <UserPlus className="w-3.5 h-3.5 text-[#3794ff] flex-shrink-0" />
                     <div className="truncate">
-                      <span className="font-bold text-[#cdd6f4]">@{req.sender_username}</span>
-                      <p className="text-[10px] text-[#6c7086] truncate">Sent a friend request</p>
+                      <span className="font-bold text-[#cccccc]">@{req.sender_username}</span>
+                      <p className="text-[10px] text-[#858585] truncate">Sent a friend request</p>
                     </div>
                   </div>
 
@@ -124,7 +124,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                       <button
                         type="button"
                         onClick={() => onRespondFriendRequest(req.id, 'accept')}
-                        className="p-1 rounded bg-[#cba6f7] hover:bg-[#b4befe] text-[#11111b] cursor-pointer"
+                        className="p-1 rounded bg-[#007acc] hover:bg-[#b4befe] text-[#181818] cursor-pointer"
                         title="Accept Invite"
                       >
                         <Check className="w-3 h-3 stroke-[2.5]" />
@@ -132,7 +132,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                       <button
                         type="button"
                         onClick={() => onRespondFriendRequest(req.id, 'decline')}
-                        className="p-1 rounded bg-[#313244] hover:bg-[#45475a] text-[#f38ba8] cursor-pointer"
+                        className="p-1 rounded bg-[#3c3c3c] hover:bg-[#474747] text-[#f48771] cursor-pointer"
                         title="Decline Invite"
                       >
                         <X className="w-3 h-3" />
@@ -188,8 +188,8 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           title={`Notifications (${pendingCount} pending)`}
           className={`flex items-center gap-1 px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
             pendingCount > 0
-              ? 'bg-[#cba6f7] text-[#11111b] font-bold shadow-sm'
-              : 'hover:bg-white/15 text-[#cdd6f4]'
+              ? 'bg-[#007acc] text-white font-bold shadow-sm'
+              : 'hover:bg-white/15 text-[#cccccc]'
           }`}
         >
           <Bell className="w-3 h-3" />
@@ -219,9 +219,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             type="button"
             onClick={onToggleBottomPanel}
             title="Toggle Bottom Terminal & Channels (Ctrl+~)"
-            className="flex items-center gap-1 hover:bg-[#313244] px-1.5 py-0.5 rounded cursor-pointer transition-colors"
+            className="flex items-center gap-1 hover:bg-[#3c3c3c] px-1.5 py-0.5 rounded cursor-pointer transition-colors"
           >
-            <Terminal className="w-3 h-3 text-[#a6e3a1]" />
+            <Terminal className="w-3 h-3 text-[#89d185]" />
             <span className="hidden sm:inline">Terminal / Channels (4)</span>
           </button>
         )}
@@ -231,8 +231,8 @@ export const StatusBar: React.FC<StatusBarProps> = ({
       <div className="flex items-center gap-3">
         {/* Active Chat info */}
         {activeChat && (
-          <div className="hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1e1e2e] text-[#cba6f7] border border-[#313244]">
-            <span className="text-[10px] text-[#6c7086]">active:</span>
+          <div className="hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1e1e1e] text-[#007acc] border border-[#3c3c3c]">
+            <span className="text-[10px] text-[#858585]">active:</span>
             <span className="font-semibold text-xs">
               {activeChat.type === 'channel'
                 ? `#${activeChat.name}`
@@ -283,7 +283,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
               size={15}
               alt={currentUser.displayName || currentUser.username}
             />
-            <span className="font-semibold text-xs text-[#cdd6f4]">
+            <span className="font-semibold text-xs text-[#cccccc]">
               @{currentUser.username}
             </span>
           </div>

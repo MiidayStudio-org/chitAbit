@@ -6,7 +6,7 @@ import { User, Message, LastMessage, ActiveChat, NavigationTab, FriendRequest, O
 import { CreateChannelModal } from './components/modals/CreateChannelModal';
 import { channelToChat } from './utils/chatUtils';
 import { ExplorerSidebar } from './components/vscode/ExplorerSidebar';
-import { EditorMessageFeed, WallpaperMode } from './components/vscode/EditorMessageFeed';
+import { EditorMessageFeed, WallpaperMode, ChannelReader } from './components/vscode/EditorMessageFeed';
 import { DualIdentityAvatar } from './components/vscode/DualIdentityAvatar';
 import { EditorInputBar } from './components/vscode/EditorInputBar';
 import { CommandPalette } from './components/vscode/CommandPalette';
@@ -144,6 +144,7 @@ export const App: React.FC = () => {
 
   // Chat Feed State
   const [messages, setMessages] = useState<Message[]>([]);
+  const [channelReaders, setChannelReaders] = useState<ChannelReader[]>([]);
   const [hasMoreOlderMessages, setHasMoreOlderMessages] = useState(false);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [isBotTyping, setIsBotTyping] = useState<boolean>(false);
@@ -835,6 +836,23 @@ export const App: React.FC = () => {
     announceOpenChat();
   }, [announceOpenChat]);
 
+  useEffect(() => {
+    if (!user || !activeChat || activeChat.type !== 'channel') {
+      setChannelReaders([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/messages/channel/${activeChat.id}/readers`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { readers?: ChannelReader[] } | null) => {
+        if (!cancelled && d?.readers) setChannelReaders(d.readers);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activeChat?.type, activeChat?.id]);
+
   // After a (re)connect the server starts fresh at #general: re-send the open chat.
   // SocketContext's own 'connect' handler (user:join) runs first.
   useEffect(() => {
@@ -1224,6 +1242,13 @@ export const App: React.FC = () => {
       playIncomingChime();
     };
 
+    const handleChannelReadUpdate = (data: { channelId: string; readers: ChannelReader[] }) => {
+      if (activeChat?.type === 'channel' && data.channelId === activeChat.id) {
+        setChannelReaders(data.readers || []);
+      }
+    };
+
+    socket.on('channel:read_update', handleChannelReadUpdate);
     socket.on('reminder:triggered', handleReminderTriggered);
     socket.on('webrtc:incoming-call', handleIncomingCall);
     socket.on('message:new', handleNewMessage);
@@ -1247,6 +1272,7 @@ export const App: React.FC = () => {
     socket.on('message:pinned', handleMessagePinned);
 
     return () => {
+      socket.off('channel:read_update', handleChannelReadUpdate);
       socket.off('reminder:triggered', handleReminderTriggered);
       socket.off('webrtc:incoming-call', handleIncomingCall);
       socket.off('error', handleServerError);
@@ -1683,7 +1709,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#1e1e2e] text-[#cdd6f4] font-vscode-ui antialiased select-none">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#1e1e1e] text-[#cccccc] font-vscode-ui antialiased select-none">
       <div className="flex-1 flex overflow-hidden relative">
       {/* Mobile backdrop for drawer sidebar */}
       {isSidebarVisible && (
@@ -1693,7 +1719,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* 1. LEFT CONVERSATION SIDEBAR (280px, #181825) */}
+      {/* 1. LEFT CONVERSATION SIDEBAR (280px, #252526) */}
       {isSidebarVisible && (
         <ExplorerSidebar
           currentUser={user}
@@ -1729,8 +1755,8 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* 2. CENTER CHAT STAGE (#1e1e2e) */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#1e1e2e] relative min-w-0">
+      {/* 2. CENTER CHAT STAGE (#1e1e1e) */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#1e1e1e] relative min-w-0">
         {/* Rate limit warning banner */}
         {rateLimitNotice && (
           <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-[#050507] font-semibold px-4 py-1.5 rounded-full shadow-xl flex items-center gap-2 text-xs animate-bounce">
@@ -1746,8 +1772,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsSidebarVisible((prev) => !prev)}
-                  className="md:hidden p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
-                  title="Toggle Sidebar"
+                  className="p-1.5 rounded-lg text-[#8B919E] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                  title={isSidebarVisible ? 'Close Sidebar' : 'Open Sidebar'}
                 >
                   <Menu className="w-4 h-4" />
                 </button>
@@ -1779,14 +1805,14 @@ export const App: React.FC = () => {
           </>
         ) : activeChat ? (
           <div className="flex-1 flex flex-col h-full overflow-hidden">
-            {/* Compact VS Code Editor Tab Bar (h-9 bg-[#181825] border-b border-[#313244]) */}
-            <div className="h-9 bg-[#181825] border-b border-[#313244] flex items-center justify-between px-2 gap-2 flex-shrink-0">
+            {/* Compact VS Code Editor Tab Bar (h-9 bg-[#252526] border-b border-[#3c3c3c]) */}
+            <div className="h-9 bg-[#252526] border-b border-[#3c3c3c] flex items-center justify-between px-2 gap-2 flex-shrink-0">
               <div className="flex items-center h-full overflow-x-auto no-scrollbar gap-0.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setIsSidebarVisible((prev) => !prev)}
-                  className="md:hidden p-1.5 rounded text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/50 cursor-pointer flex-shrink-0"
-                  title="Toggle Sidebar"
+                  className="p-1.5 rounded text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/50 cursor-pointer flex-shrink-0"
+                  title={isSidebarVisible ? 'Close Sidebar' : 'Open Sidebar'}
                 >
                   <Menu className="w-4 h-4" />
                 </button>
@@ -1806,10 +1832,10 @@ export const App: React.FC = () => {
                     <div
                       key={tab.id}
                       onClick={() => setActiveTabId(tab.id)}
-                      className={`group h-full flex items-center gap-2 px-3 text-[12px] font-vscode-code cursor-pointer border-r border-[#313244]/70 transition-colors flex-shrink-0 ${
+                      className={`group h-full flex items-center gap-2 px-3 text-[12px] font-vscode-code cursor-pointer border-r border-[#3c3c3c]/70 transition-colors flex-shrink-0 ${
                         isActive
-                          ? 'bg-[#1e1e2e] text-[#cdd6f4] border-t-2 border-t-[#cba6f7]'
-                          : 'bg-[#181825] text-[#6c7086] hover:text-[#a6adc8] hover:bg-[#1e1e2e]/50 border-t-2 border-t-transparent'
+                          ? 'bg-[#1e1e1e] text-[#cccccc] border-t-2 border-t-[#007acc]'
+                          : 'bg-[#252526] text-[#858585] hover:text-[#9d9d9d] hover:bg-[#1e1e1e]/50 border-t-2 border-t-transparent'
                       }`}
                     >
                       <span className="truncate max-w-[140px]">{tabLabel}</span>
@@ -1821,7 +1847,7 @@ export const App: React.FC = () => {
                             handleCloseTab(tab.id);
                           }}
                           title="Close Tab"
-                          className="p-0.5 rounded opacity-60 group-hover:opacity-100 hover:bg-[#313244] text-[#a6adc8] hover:text-[#cdd6f4] cursor-pointer"
+                          className="p-0.5 rounded opacity-60 group-hover:opacity-100 hover:bg-[#3c3c3c] text-[#9d9d9d] hover:text-[#cccccc] cursor-pointer"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -1839,7 +1865,7 @@ export const App: React.FC = () => {
                       type="button"
                       onClick={() => startCall('audio')}
                       title="Start Voice Call"
-                      className="p-1.5 rounded-lg text-[#a6adc8] hover:text-[#a6e3a1] hover:bg-[#313244]/50 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#9d9d9d] hover:text-[#89d185] hover:bg-[#3c3c3c]/50 transition-colors cursor-pointer"
                     >
                       <Phone className="w-3.5 h-3.5" />
                     </button>
@@ -1847,7 +1873,7 @@ export const App: React.FC = () => {
                       type="button"
                       onClick={() => startCall('video')}
                       title="Start Video Call"
-                      className="p-1.5 rounded-lg text-[#a6adc8] hover:text-[#89b4fa] hover:bg-[#313244]/50 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#9d9d9d] hover:text-[#3794ff] hover:bg-[#3c3c3c]/50 transition-colors cursor-pointer"
                     >
                       <Video className="w-3.5 h-3.5" />
                     </button>
@@ -1856,7 +1882,7 @@ export const App: React.FC = () => {
                         type="button"
                         onClick={() => startCall('stream')}
                         title="Start Channel Live Stream"
-                        className="p-1.5 rounded-lg text-[#a6adc8] hover:text-[#cba6f7] hover:bg-[#313244]/50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#9d9d9d] hover:text-[#007acc] hover:bg-[#3c3c3c]/50 transition-colors cursor-pointer"
                       >
                         <Radio className="w-3.5 h-3.5" />
                       </button>
@@ -1869,8 +1895,8 @@ export const App: React.FC = () => {
                           title={isSecretMode ? 'Disable Secret E2EE Chat' : 'Enable Secret E2EE Chat'}
                           className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                             isSecretMode
-                              ? 'bg-[#a6e3a1]/20 text-[#a6e3a1]'
-                              : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/50'
+                              ? 'bg-[#89d185]/20 text-[#89d185]'
+                              : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/50'
                           }`}
                         >
                           <Lock className="w-3.5 h-3.5" />
@@ -1880,7 +1906,7 @@ export const App: React.FC = () => {
                             value={selfDestructSec}
                             onChange={(e) => setSelfDestructSec(Number(e.target.value))}
                             title="Self-destruct timer"
-                            className="bg-[#11111b] border border-[#313244] rounded px-1 py-0.5 text-[10px] font-vscode-code text-[#a6e3a1] outline-none"
+                            className="bg-[#181818] border border-[#3c3c3c] rounded px-1 py-0.5 text-[10px] font-vscode-code text-[#89d185] outline-none"
                           >
                             <option value={0}>TTL: Off</option>
                             <option value={5}>5s</option>
@@ -1891,7 +1917,7 @@ export const App: React.FC = () => {
                         )}
                       </div>
                     )}
-                    <div className="w-px h-4 bg-[#313244] mx-0.5" />
+                    <div className="w-px h-4 bg-[#3c3c3c] mx-0.5" />
                   </>
                 )}
                 <button
@@ -1903,8 +1929,8 @@ export const App: React.FC = () => {
                   title="Search in chat"
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                     isChatSearchOpen
-                      ? 'bg-[#cba6f7]/20 text-[#cba6f7]'
-                      : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/50'
+                      ? 'bg-[#007acc]/20 text-[#007acc]'
+                      : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/50'
                   }`}
                 >
                   <Search className="w-3.5 h-3.5" />
@@ -1919,7 +1945,7 @@ export const App: React.FC = () => {
                     localStorage.setItem('chitabit_wallpaper', next);
                   }}
                   title={`Wallpaper: ${wallpaperMode}`}
-                  className="p-1.5 rounded-lg text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/50 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/50 transition-colors cursor-pointer"
                 >
                   <Grid className="w-3.5 h-3.5" />
                 </button>
@@ -1930,8 +1956,8 @@ export const App: React.FC = () => {
                   title={showPinnedOnly ? 'Show all messages' : 'Show pinned / bookmarked messages'}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                     showPinnedOnly
-                      ? 'bg-[#f9e2af]/20 text-[#f9e2af]'
-                      : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/50'
+                      ? 'bg-[#cca700]/20 text-[#cca700]'
+                      : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/50'
                   }`}
                 >
                   <Pin className="w-3.5 h-3.5" />
@@ -1943,8 +1969,8 @@ export const App: React.FC = () => {
                   title="Toggle Info Drawer (Ctrl+J)"
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                     isRightDrawerOpen
-                      ? 'bg-[#313244] text-[#cba6f7]'
-                      : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/50'
+                      ? 'bg-[#3c3c3c] text-[#007acc]'
+                      : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/50'
                   }`}
                 >
                   <PanelRight className="w-3.5 h-3.5" />
@@ -1953,11 +1979,11 @@ export const App: React.FC = () => {
             </div>
 
             {/* 28px VS Code Breadcrumb Strip */}
-            <div className="h-7 px-4 bg-[#1e1e2e] border-b border-[#313244] flex items-center justify-between gap-3 text-[12px] font-vscode-ui flex-shrink-0 select-none">
-              <div className="flex items-center gap-1 min-w-0 text-[#a6adc8]">
-                <span className="hover:text-[#cdd6f4] cursor-default">chitAbit</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#6c7086] flex-shrink-0" />
-                <span className="hover:text-[#cdd6f4] cursor-default">
+            <div className="h-7 px-4 bg-[#1e1e1e] border-b border-[#3c3c3c] flex items-center justify-between gap-3 text-[12px] font-vscode-ui flex-shrink-0 select-none">
+              <div className="flex items-center gap-1 min-w-0 text-[#9d9d9d]">
+                <span className="hover:text-[#cccccc] cursor-default">chitAbit</span>
+                <ChevronRight className="w-3.5 h-3.5 text-[#858585] flex-shrink-0" />
+                <span className="hover:text-[#cccccc] cursor-default">
                   {activeChat.id === user.id
                     ? 'workspace'
                     : activeChat.id === 'devbot'
@@ -1966,11 +1992,11 @@ export const App: React.FC = () => {
                     ? 'channels'
                     : 'direct'}
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#6c7086] flex-shrink-0" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#858585] flex-shrink-0" />
                 <button
                   type="button"
                   onClick={() => setIsRightDrawerOpen((prev) => !prev)}
-                  className="flex items-center gap-1 text-[#cdd6f4] hover:text-[#cba6f7] font-vscode-code truncate cursor-pointer transition-colors"
+                  className="flex items-center gap-1 text-[#cccccc] hover:text-[#007acc] font-vscode-code truncate cursor-pointer transition-colors"
                   title="Toggle Chat Info Drawer"
                 >
                   <span>
@@ -1988,15 +2014,15 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsRightDrawerOpen((prev) => !prev)}
-                className="text-[11px] text-[#6c7086] hover:text-[#cdd6f4] flex-shrink-0 cursor-pointer transition-colors"
+                className="text-[11px] text-[#858585] hover:text-[#cccccc] flex-shrink-0 cursor-pointer transition-colors"
                 title="Toggle Chat Info Drawer"
               >
                 {typingUsers.length > 0 ? (
-                  <span className="text-[#a6e3a1]">@{typingUsers[0]} typing...</span>
+                  <span className="text-[#89d185]">@{typingUsers[0]} typing...</span>
                 ) : activeChat.id === user.id ? (
                   <span>Personal notes & snippets</span>
                 ) : activeChat.id === 'devbot' ? (
-                  <span className="text-[#a6e3a1]">AI Copilot • Ready</span>
+                  <span className="text-[#89d185]">AI Copilot • Ready</span>
                 ) : activeChat.type === 'channel' ? (() => {
                   const totalMembers = channelMembers.length > 0 ? channelMembers.length : friends.length + 1;
                   const onlineCount =
@@ -2013,7 +2039,7 @@ export const App: React.FC = () => {
                     </span>
                   );
                 })() : (
-                  <span className={onlineUserIds.has(activeChat.id) ? 'text-[#a6e3a1]' : 'text-[#6c7086]'}>
+                  <span className={onlineUserIds.has(activeChat.id) ? 'text-[#89d185]' : 'text-[#858585]'}>
                     {onlineUserIds.has(activeChat.id) ? 'Online' : 'Offline'}
                   </span>
                 )}
@@ -2026,7 +2052,7 @@ export const App: React.FC = () => {
               if (pinnedList.length === 0) return null;
               const currentPinned = pinnedList[pinnedCycleIndex % pinnedList.length];
               return (
-                <div className="px-4 py-1.5 bg-[#181825] border-b border-[#313244] flex items-center justify-between gap-3 text-xs flex-shrink-0">
+                <div className="px-4 py-1.5 bg-[#252526] border-b border-[#3c3c3c] flex items-center justify-between gap-3 text-xs flex-shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -2039,12 +2065,12 @@ export const App: React.FC = () => {
                     }}
                     className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer group"
                   >
-                    <Pin className="w-3.5 h-3.5 text-[#cba6f7] flex-shrink-0" />
+                    <Pin className="w-3.5 h-3.5 text-[#007acc] flex-shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <span className="text-[#cba6f7] font-semibold mr-1.5">
+                      <span className="text-[#007acc] font-semibold mr-1.5">
                         Pinned {pinnedList.length > 1 ? `(${(pinnedCycleIndex % pinnedList.length) + 1}/${pinnedList.length})` : ''}:
                       </span>
-                      <span className="text-[#cdd6f4] group-hover:underline truncate">
+                      <span className="text-[#cccccc] group-hover:underline truncate">
                         {currentPinned.content.replace(/\n/g, ' ').slice(0, 90)}
                       </span>
                     </div>
@@ -2053,7 +2079,7 @@ export const App: React.FC = () => {
                     type="button"
                     onClick={() => handleTogglePin(currentPinned)}
                     title="Unpin"
-                    className="p-1 rounded text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+                    className="p-1 rounded text-[#858585] hover:text-[#cccccc] cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -2159,6 +2185,7 @@ export const App: React.FC = () => {
                         setChatSearchQuery(tag);
                       }}
                       socket={socket}
+                      channelReaders={channelReaders}
                       onToggleReaction={handleToggleReaction}
                       onAskBot={(prompt) => handleSendMessage(`/ask ${prompt}`)}
                       onReply={(msg) => setReplyingTo(msg)}
@@ -2168,22 +2195,108 @@ export const App: React.FC = () => {
                       onOpenUserProfile={handleOpenUserProfile}
                     />
 
-                    {/* Single Unified Telegram-Dev Composer */}
-                    <EditorInputBar
-                      onSendMessage={handleSendMessage}
-                      onScheduleMessage={handleScheduleMessage}
-                      onOpenPollModal={() => setIsPollCreatorOpen(true)}
-                      mentionUsers={friends}
-                      onTyping={handleTyping}
-                      onUpdateDraft={handleUpdateDraft}
-                      onClearDraft={handleClearDraft}
-                      shareLiveTyping={user.shareLiveTyping !== false}
-                      targetId={activeChat.id}
-                      targetName={activeChat.displayName || activeChat.name}
-                      replyingTo={replyingTo}
-                      onCancelReply={() => setReplyingTo(null)}
-                      socketConnected={Boolean(socket?.connected)}
-                    />
+                    {/* Single Unified Telegram-Dev Composer (or Friend Request Gate for non-friends) */}
+                    {(() => {
+                      const isDmNonFriend =
+                        activeChat.type === 'dm' &&
+                        activeChat.id !== 'devbot' &&
+                        activeChat.id !== user.id &&
+                        !friends.some((f) => f.id === activeChat.id);
+
+                      if (!isDmNonFriend) {
+                        return (
+                          <EditorInputBar
+                            onSendMessage={handleSendMessage}
+                            onScheduleMessage={handleScheduleMessage}
+                            onOpenPollModal={() => setIsPollCreatorOpen(true)}
+                            mentionUsers={friends}
+                            onTyping={handleTyping}
+                            onUpdateDraft={handleUpdateDraft}
+                            onClearDraft={handleClearDraft}
+                            shareLiveTyping={user.shareLiveTyping !== false}
+                            targetId={activeChat.id}
+                            targetName={activeChat.displayName || activeChat.name}
+                            replyingTo={replyingTo}
+                            onCancelReply={() => setReplyingTo(null)}
+                            socketConnected={Boolean(socket?.connected)}
+                          />
+                        );
+                      }
+
+                      const incomingReq = friendRequests.find(
+                        (r) =>
+                          r.sender_id === activeChat.id &&
+                          r.receiver_id === user.id &&
+                          r.status === 'pending'
+                      );
+                      const outgoingReq = friendRequests.find(
+                        (r) =>
+                          r.sender_id === user.id &&
+                          r.receiver_id === activeChat.id &&
+                          r.status === 'pending'
+                      );
+
+                      return (
+                        <div className="px-4 pb-4 pt-2 border-t border-[#3c3c3c] bg-[#1e1e1e]">
+                          <div className="max-w-3xl mx-auto rounded-lg bg-[#252526] border border-[#3c3c3c] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                            {incomingReq ? (
+                              <>
+                                <div className="text-xs text-[#cccccc] font-vscode-ui">
+                                  <span className="font-semibold text-white">@{activeChat.name}</span> sent you a friend request. Accept to start messaging.
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleRespondFriendRequest(incomingReq.id, 'accept')}
+                                    className="px-3 py-1.5 rounded bg-[#007acc] hover:bg-[#0062a3] text-white text-xs font-semibold cursor-pointer"
+                                  >
+                                    Accept Request
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleRespondFriendRequest(incomingReq.id, 'decline')}
+                                    className="px-3 py-1.5 rounded bg-[#3c3c3c] hover:bg-[#474747] text-[#cccccc] text-xs cursor-pointer"
+                                  >
+                                    Decline
+                                  </button>
+                                </div>
+                              </>
+                            ) : outgoingReq ? (
+                              <div className="text-xs text-[#9d9d9d] font-vscode-ui flex items-center justify-between w-full">
+                                <span>
+                                  Friend request sent to <span className="text-[#cccccc] font-semibold">@{activeChat.name}</span>. You can message once they accept.
+                                </span>
+                                <span className="px-2.5 py-1 rounded bg-[#3c3c3c] text-[#cca700] text-[11px] font-vscode-code">
+                                  Pending
+                                </span>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="text-xs text-[#9d9d9d] font-vscode-ui">
+                                  You are not friends with <span className="text-[#cccccc] font-semibold">@{activeChat.name}</span> yet. Send a friend request to message.
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await fetch('/api/friends/request', {
+                                      method: 'POST',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ receiverId: activeChat.id }),
+                                    });
+                                    if (res.ok) {
+                                      await fetchFriendRequests();
+                                    }
+                                  }}
+                                  className="px-3.5 py-1.5 rounded bg-[#007acc] hover:bg-[#0062a3] text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  Send Friend Request
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </>
                 )}
               </div>
@@ -2434,7 +2547,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSelectChat(generalChat)}
-              className="px-4 py-2 rounded-xl bg-[#cba6f7] text-[#11111b] text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#007acc] text-white text-xs font-semibold cursor-pointer"
             >
               Open #general
             </button>
@@ -2443,20 +2556,20 @@ export const App: React.FC = () => {
       </main>
       </div>
 
-      {/* 3. 22px BOTTOM VS CODE STATUS BAR (#11111b) */}
-      <footer className="h-[22px] px-3 bg-[#11111b] border-t border-[#313244] flex items-center justify-between text-[11px] font-vscode-code text-[#a6adc8] flex-shrink-0 select-none">
+      {/* 3. 22px BOTTOM VS CODE STATUS BAR (#181818) */}
+      <footer className="h-[22px] px-3 bg-[#181818] border-t border-[#3c3c3c] flex items-center justify-between text-[11px] font-vscode-code text-[#9d9d9d] flex-shrink-0 select-none">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span
               className={`w-2 h-2 rounded-full ${
-                socket?.connected ? 'bg-[#a6e3a1]' : 'bg-[#f9e2af]'
+                socket?.connected ? 'bg-[#89d185]' : 'bg-[#cca700]'
               }`}
             />
-            <span className={socket?.connected ? 'text-[#a6e3a1]' : 'text-[#f9e2af]'}>
+            <span className={socket?.connected ? 'text-[#89d185]' : 'text-[#cca700]'}>
               {socket?.connected ? 'Socket.IO Connected' : 'Reconnecting...'}
             </span>
           </div>
-          <span className="text-[#45475a]">|</span>
+          <span className="text-[#474747]">|</span>
           <span>
             {activeChat
               ? activeChat.id === user.id
@@ -2470,8 +2583,8 @@ export const App: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <span>{activeLanguageMode}</span>
-          <span className="text-[#45475a]">|</span>
-          <span className="text-[#cba6f7]">Catppuccin Mocha</span>
+          <span className="text-[#474747]">|</span>
+          <span className="text-[#007acc]">Catppuccin Mocha</span>
         </div>
       </footer>
 
@@ -2543,16 +2656,16 @@ export const App: React.FC = () => {
 
       {/* 7. Incoming Call Toast Banner */}
       {incomingCall && (
-        <div className="fixed bottom-10 right-6 z-50 w-72 rounded-xl bg-[#181825] border border-[#cba6f7]/50 shadow-2xl p-3.5 flex flex-col gap-2.5">
+        <div className="fixed bottom-10 right-6 z-50 w-72 rounded-xl bg-[#252526] border border-[#007acc]/50 shadow-2xl p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#cba6f7]/20 text-[#cba6f7] flex items-center justify-center animate-pulse">
+            <div className="w-8 h-8 rounded-full bg-[#007acc]/20 text-[#007acc] flex items-center justify-center animate-pulse">
               {incomingCall.mode === 'audio' ? <Phone className="w-4 h-4" /> : <Video className="w-4 h-4" />}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[12px] font-semibold text-[#cdd6f4] truncate">
+              <div className="text-[12px] font-semibold text-[#cccccc] truncate">
                 @{incomingCall.fromUsername}
               </div>
-              <div className="text-[11px] text-[#a6adc8] font-vscode-code">
+              <div className="text-[11px] text-[#9d9d9d] font-vscode-code">
                 Incoming {incomingCall.mode} call
               </div>
             </div>
@@ -2571,14 +2684,14 @@ export const App: React.FC = () => {
                 });
                 setIncomingCall(null);
               }}
-              className="flex-1 py-1.5 rounded-lg bg-[#a6e3a1] text-[#11111b] text-[12px] font-semibold cursor-pointer hover:opacity-90"
+              className="flex-1 py-1.5 rounded-lg bg-[#89d185] text-[#181818] text-[12px] font-semibold cursor-pointer hover:opacity-90"
             >
               Accept
             </button>
             <button
               type="button"
               onClick={() => setIncomingCall(null)}
-              className="flex-1 py-1.5 rounded-lg bg-[#f38ba8]/20 text-[#f38ba8] text-[12px] font-semibold cursor-pointer hover:bg-[#f38ba8]/30"
+              className="flex-1 py-1.5 rounded-lg bg-[#f48771]/20 text-[#f48771] text-[12px] font-semibold cursor-pointer hover:bg-[#f48771]/30"
             >
               Decline
             </button>
@@ -2588,14 +2701,14 @@ export const App: React.FC = () => {
 
       {/* 8. App Lock Passcode Gate */}
       {!isAppUnlocked && (
-        <div className="fixed inset-0 z-[100] bg-[#11111b]/95 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-xs rounded-2xl bg-[#181825] border border-[#313244] p-6 shadow-2xl text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-[#cba6f7]/15 text-[#cba6f7] flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-[100] bg-[#181818]/95 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-xs rounded-2xl bg-[#252526] border border-[#3c3c3c] p-6 shadow-2xl text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-[#007acc]/15 text-[#007acc] flex items-center justify-center mx-auto">
               <Shield className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-[#cdd6f4]">chitAbit Locked</h2>
-              <p className="text-xs text-[#6c7086] mt-1">Enter your App Lock passcode to unlock</p>
+              <h2 className="text-sm font-semibold text-[#cccccc]">chitAbit Locked</h2>
+              <p className="text-xs text-[#858585] mt-1">Enter your App Lock passcode to unlock</p>
             </div>
             <input
               type="password"
@@ -2617,9 +2730,9 @@ export const App: React.FC = () => {
               }}
               placeholder="Passcode..."
               autoFocus
-              className="w-full px-3 py-2 rounded-lg bg-[#11111b] border border-[#313244] text-sm text-[#cdd6f4] text-center font-vscode-code outline-none focus:border-[#cba6f7]"
+              className="w-full px-3 py-2 rounded-lg bg-[#181818] border border-[#3c3c3c] text-sm text-[#cccccc] text-center font-vscode-code outline-none focus:border-[#007acc]"
             />
-            {appLockError && <div className="text-xs text-[#f38ba8]">{appLockError}</div>}
+            {appLockError && <div className="text-xs text-[#f48771]">{appLockError}</div>}
             <button
               type="button"
               onClick={() => {
@@ -2631,7 +2744,7 @@ export const App: React.FC = () => {
                   setAppLockError('Incorrect passcode');
                 }
               }}
-              className="w-full py-2 rounded-lg bg-[#cba6f7] text-[#11111b] text-xs font-semibold cursor-pointer hover:opacity-90"
+              className="w-full py-2 rounded-lg bg-[#007acc] text-white text-xs font-semibold cursor-pointer hover:opacity-90"
             >
               Unlock Workspace
             </button>
@@ -2700,17 +2813,17 @@ export const App: React.FC = () => {
 
       {/* Saved Messages Reminder Alert */}
       {reminderToast && (
-        <div className="fixed top-12 right-6 z-50 w-72 rounded-xl bg-[#181825] border border-[#f9e2af]/60 shadow-2xl p-3 flex items-start justify-between gap-2">
+        <div className="fixed top-12 right-6 z-50 w-72 rounded-xl bg-[#252526] border border-[#cca700]/60 shadow-2xl p-3 flex items-start justify-between gap-2">
           <div>
-            <div className="text-[11px] font-semibold text-[#f9e2af]">Saved Messages Reminder</div>
-            <div className="text-xs text-[#cdd6f4] mt-0.5 font-vscode-code">
+            <div className="text-[11px] font-semibold text-[#cca700]">Saved Messages Reminder</div>
+            <div className="text-xs text-[#cccccc] mt-0.5 font-vscode-code">
               {reminderToast.content}
             </div>
           </div>
           <button
             type="button"
             onClick={() => setReminderToast(null)}
-            className="text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+            className="text-[#858585] hover:text-[#cccccc] cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -2719,8 +2832,8 @@ export const App: React.FC = () => {
 
       {/* Secret Chat Blur-on-Unfocus Protection */}
       {isSecretMode && isWindowBlurred && (
-        <div className="fixed inset-0 z-[98] bg-[#11111b]/80 backdrop-blur-xl flex items-center justify-center pointer-events-none">
-          <div className="px-4 py-2 rounded-xl bg-[#181825] border border-[#a6e3a1]/40 text-xs font-vscode-code text-[#a6e3a1] flex items-center gap-2">
+        <div className="fixed inset-0 z-[98] bg-[#181818]/80 backdrop-blur-xl flex items-center justify-center pointer-events-none">
+          <div className="px-4 py-2 rounded-xl bg-[#252526] border border-[#89d185]/40 text-xs font-vscode-code text-[#89d185] flex items-center gap-2">
             <Lock className="w-4 h-4" />
             <span>Secret Chat hidden while window is unfocused</span>
           </div>

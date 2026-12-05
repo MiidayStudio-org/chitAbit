@@ -83,7 +83,7 @@ export const PollBubbleCard: React.FC<PollBubbleCardProps> = ({ pollId, socket }
 
   if (!poll) {
     return (
-      <div className="p-3 rounded-xl bg-[#11111b] border border-[#313244] text-xs font-vscode-code text-[#6c7086]">
+      <div className="p-3 rounded-xl bg-[#181818] border border-[#3c3c3c] text-xs font-vscode-code text-[#858585]">
         Loading poll...
       </div>
     );
@@ -93,19 +93,19 @@ export const PollBubbleCard: React.FC<PollBubbleCardProps> = ({ pollId, socket }
   const totalVotesSum = Math.max(1, poll.counts.reduce((a, b) => a + b, 0));
 
   return (
-    <div className="w-72 sm:w-80 p-3.5 rounded-xl bg-[#11111b] border border-[#313244] space-y-2.5">
-      <div className="flex items-center justify-between text-[10px] font-vscode-code text-[#cba6f7] uppercase">
+    <div className="w-72 sm:w-80 p-3.5 rounded-xl bg-[#181818] border border-[#3c3c3c] space-y-2.5">
+      <div className="flex items-center justify-between text-[10px] font-vscode-code text-[#007acc] uppercase">
         <span className="flex items-center gap-1">
           {poll.isQuiz ? <HelpCircle className="w-3 h-3" /> : <BarChart3 className="w-3 h-3" />}
           {poll.isQuiz ? 'Quiz' : poll.isMultiple ? 'Multiple Choice' : 'Poll'}
         </span>
-        <span className="text-[#6c7086]">
+        <span className="text-[#858585]">
           {poll.isAnonymous ? 'Anonymous' : 'Public'} • {poll.totalVoters} vote
           {poll.totalVoters === 1 ? '' : 's'}
         </span>
       </div>
 
-      <div className="text-[13px] font-semibold text-[#cdd6f4]">{poll.question}</div>
+      <div className="text-[13px] font-semibold text-[#cccccc]">{poll.question}</div>
 
       <div className="space-y-1.5">
         {poll.options.map((opt, idx) => {
@@ -132,28 +132,28 @@ export const PollBubbleCard: React.FC<PollBubbleCardProps> = ({ pollId, socket }
               }}
               className={`relative w-full text-left px-3 py-2 rounded-lg border overflow-hidden cursor-pointer transition-colors ${
                 isCorrect
-                  ? 'border-[#a6e3a1]/60 bg-[#a6e3a1]/10'
+                  ? 'border-[#89d185]/60 bg-[#89d185]/10'
                   : isWrongMine
-                  ? 'border-[#f38ba8]/60 bg-[#f38ba8]/10'
+                  ? 'border-[#f48771]/60 bg-[#f48771]/10'
                   : isMine || isSelectedMulti
-                  ? 'border-[#cba6f7]/60 bg-[#cba6f7]/10'
-                  : 'border-[#313244] bg-[#181825] hover:border-[#45475a]'
+                  ? 'border-[#007acc]/60 bg-[#007acc]/10'
+                  : 'border-[#3c3c3c] bg-[#252526] hover:border-[#474747]'
               }`}
             >
               {hasVoted && (
                 <div
-                  className="absolute inset-y-0 left-0 bg-[#cba6f7]/15 transition-all"
+                  className="absolute inset-y-0 left-0 bg-[#007acc]/15 transition-all"
                   style={{ width: `${pct}%` }}
                 />
               )}
-              <div className="relative flex items-center justify-between gap-2 text-xs text-[#cdd6f4]">
+              <div className="relative flex items-center justify-between gap-2 text-xs text-[#cccccc]">
                 <span className="flex items-center gap-1.5 truncate">
-                  {isCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-[#a6e3a1] flex-shrink-0" />}
-                  {isWrongMine && <XCircle className="w-3.5 h-3.5 text-[#f38ba8] flex-shrink-0" />}
+                  {isCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-[#89d185] flex-shrink-0" />}
+                  {isWrongMine && <XCircle className="w-3.5 h-3.5 text-[#f48771] flex-shrink-0" />}
                   <span className="truncate">{opt}</span>
                 </span>
                 {hasVoted && (
-                  <span className="text-[10px] font-vscode-code text-[#a6adc8] flex-shrink-0">
+                  <span className="text-[10px] font-vscode-code text-[#9d9d9d] flex-shrink-0">
                     {pct}%
                   </span>
                 )}
@@ -168,14 +168,14 @@ export const PollBubbleCard: React.FC<PollBubbleCardProps> = ({ pollId, socket }
           type="button"
           disabled={selectedMulti.length === 0 || voting}
           onClick={() => void submitVote(selectedMulti)}
-          className="w-full py-1.5 rounded-lg bg-[#cba6f7] text-[#11111b] text-xs font-semibold disabled:opacity-40 cursor-pointer"
+          className="w-full py-1.5 rounded-lg bg-[#007acc] text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
         >
           Vote
         </button>
       )}
 
       {poll.isQuiz && hasVoted && poll.explanation && (
-        <div className="p-2 rounded-lg bg-[#181825] border border-[#a6e3a1]/30 text-[11px] text-[#a6e3a1]">
+        <div className="p-2 rounded-lg bg-[#252526] border border-[#89d185]/30 text-[11px] text-[#89d185]">
           {poll.explanation}
         </div>
       )}

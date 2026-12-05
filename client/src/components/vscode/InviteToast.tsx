@@ -35,14 +35,14 @@ export const InviteToast: React.FC<InviteToastProps> = ({
     <div
       role="alert"
       aria-live="polite"
-      className="fixed bottom-8 right-6 z-50 w-84 bg-[#1e1e2e] border-2 border-[#cba6f7] rounded-lg shadow-2xl p-3.5 text-[#cdd6f4] font-mono text-xs animate-in slide-in-from-bottom-4 duration-200"
+      className="fixed bottom-8 right-6 z-50 w-84 bg-[#1e1e1e] border-2 border-[#007acc] rounded-lg shadow-2xl p-3.5 text-[#cccccc] font-mono text-xs animate-in slide-in-from-bottom-4 duration-200"
     >
       {/* Friend Request Toast */}
       {latestFriendReq && (
         <div>
           {/* Header */}
-          <div className="flex items-center justify-between pb-2 border-b border-[#313244] mb-2.5">
-            <div className="flex items-center gap-1.5 text-[#cba6f7] font-semibold">
+          <div className="flex items-center justify-between pb-2 border-b border-[#3c3c3c] mb-2.5">
+            <div className="flex items-center gap-1.5 text-[#007acc] font-semibold">
               <UserPlus className="w-3.5 h-3.5" />
               <span>Incoming Friend Invite</span>
             </div>
@@ -50,7 +50,7 @@ export const InviteToast: React.FC<InviteToastProps> = ({
               <button
                 type="button"
                 onClick={() => onDismissToast(latestFriendReq.id)}
-                className="text-[#6c7086] hover:text-[#cdd6f4] p-0.5 rounded cursor-pointer"
+                className="text-[#858585] hover:text-[#cccccc] p-0.5 rounded cursor-pointer"
                 title="Dismiss Notification"
               >
                 <X className="w-3.5 h-3.5" />
@@ -59,8 +59,8 @@ export const InviteToast: React.FC<InviteToastProps> = ({
           </div>
 
           {/* Details */}
-          <div className="mb-3 text-[12px] text-[#a6adc8]">
-            <span className="text-[#89b4fa] font-bold">@{latestFriendReq.sender_username}</span> wants to connect with you on ChatAbit.
+          <div className="mb-3 text-[12px] text-[#9d9d9d]">
+            <span className="text-[#3794ff] font-bold">@{latestFriendReq.sender_username}</span> wants to connect with you on ChatAbit.
           </div>
 
           {/* Actions */}
@@ -68,7 +68,7 @@ export const InviteToast: React.FC<InviteToastProps> = ({
             <button
               type="button"
               onClick={() => onRespondFriendRequest(latestFriendReq.id, 'decline')}
-              className="px-2.5 py-1 rounded bg-[#313244] hover:bg-[#45475a] text-[#f38ba8] font-sans font-medium text-xs transition-colors cursor-pointer flex items-center gap-1"
+              className="px-2.5 py-1 rounded bg-[#3c3c3c] hover:bg-[#474747] text-[#f48771] font-sans font-medium text-xs transition-colors cursor-pointer flex items-center gap-1"
             >
               <X className="w-3 h-3" />
               <span>Decline</span>
@@ -76,7 +76,7 @@ export const InviteToast: React.FC<InviteToastProps> = ({
             <button
               type="button"
               onClick={() => onRespondFriendRequest(latestFriendReq.id, 'accept')}
-              className="px-3 py-1 rounded bg-[#cba6f7] hover:bg-[#b4befe] text-[#11111b] font-sans font-bold text-xs transition-colors cursor-pointer shadow flex items-center gap-1"
+              className="px-3 py-1 rounded bg-[#007acc] hover:bg-[#b4befe] text-[#181818] font-sans font-bold text-xs transition-colors cursor-pointer shadow flex items-center gap-1"
             >
               <Check className="w-3 h-3 stroke-[2.5]" />
               <span>Accept</span>
@@ -89,8 +89,8 @@ export const InviteToast: React.FC<InviteToastProps> = ({
       {!latestFriendReq && latestChannelInvite && (
         <div>
           {/* Header */}
-          <div className="flex items-center justify-between pb-2 border-b border-[#313244] mb-2.5">
-            <div className="flex items-center gap-1.5 text-[#89b4fa] font-semibold">
+          <div className="flex items-center justify-between pb-2 border-b border-[#3c3c3c] mb-2.5">
+            <div className="flex items-center gap-1.5 text-[#3794ff] font-semibold">
               <Hash className="w-3.5 h-3.5" />
               <span>Channel Invitation</span>
             </div>
@@ -98,7 +98,7 @@ export const InviteToast: React.FC<InviteToastProps> = ({
               <button
                 type="button"
                 onClick={() => onDismissToast(latestChannelInvite.id)}
-                className="text-[#6c7086] hover:text-[#cdd6f4] p-0.5 rounded cursor-pointer"
+                className="text-[#858585] hover:text-[#cccccc] p-0.5 rounded cursor-pointer"
                 title="Dismiss Notification"
               >
                 <X className="w-3.5 h-3.5" />
@@ -107,8 +107,8 @@ export const InviteToast: React.FC<InviteToastProps> = ({
           </div>
 
           {/* Details */}
-          <div className="mb-3 text-[12px] text-[#a6adc8]">
-            <span className="text-[#89b4fa] font-bold">@{latestChannelInvite.inviterUsername}</span> invited you to join <span className="text-[#a6e3a1] font-bold">#{latestChannelInvite.channelName}</span>.
+          <div className="mb-3 text-[12px] text-[#9d9d9d]">
+            <span className="text-[#3794ff] font-bold">@{latestChannelInvite.inviterUsername}</span> invited you to join <span className="text-[#89d185] font-bold">#{latestChannelInvite.channelName}</span>.
           </div>
 
           {/* Actions */}
@@ -118,7 +118,7 @@ export const InviteToast: React.FC<InviteToastProps> = ({
                 <button
                   type="button"
                   onClick={() => onRespondChannelInvite(latestChannelInvite.id, 'decline')}
-                  className="px-2.5 py-1 rounded bg-[#313244] hover:bg-[#45475a] text-[#f38ba8] font-sans font-medium text-xs transition-colors cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1 rounded bg-[#3c3c3c] hover:bg-[#474747] text-[#f48771] font-sans font-medium text-xs transition-colors cursor-pointer flex items-center gap-1"
                 >
                   <X className="w-3 h-3" />
                   <span>Decline</span>
@@ -126,7 +126,7 @@ export const InviteToast: React.FC<InviteToastProps> = ({
                 <button
                   type="button"
                   onClick={() => onRespondChannelInvite(latestChannelInvite.id, 'accept')}
-                  className="px-3 py-1 rounded bg-[#89b4fa] hover:bg-[#b4befe] text-[#11111b] font-sans font-bold text-xs transition-colors cursor-pointer shadow flex items-center gap-1"
+                  className="px-3 py-1 rounded bg-[#3794ff] hover:bg-[#b4befe] text-[#181818] font-sans font-bold text-xs transition-colors cursor-pointer shadow flex items-center gap-1"
                 >
                   <Check className="w-3 h-3 stroke-[2.5]" />
                   <span>Join</span>

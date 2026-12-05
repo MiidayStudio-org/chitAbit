@@ -228,35 +228,35 @@ export const WebRTCCallPane: React.FC<WebRTCCallPaneProps> = ({
   };
 
   return (
-    <aside className="w-[340px] border-l border-[#313244] bg-[#181825] flex flex-col h-full flex-shrink-0 font-vscode-ui">
+    <aside className="w-[340px] border-l border-[#3c3c3c] bg-[#252526] flex flex-col h-full flex-shrink-0 font-vscode-ui">
       {/* Split-Editor Media Pane Header */}
-      <div className="h-9 px-3 bg-[#11111b] border-b border-[#313244] flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2 text-[#cdd6f4] font-vscode-code truncate">
+      <div className="h-9 px-3 bg-[#181818] border-b border-[#3c3c3c] flex items-center justify-between text-xs">
+        <div className="flex items-center gap-2 text-[#cccccc] font-vscode-code truncate">
           {call.mode === 'stream' ? (
-            <Radio className="w-3.5 h-3.5 text-[#f38ba8] animate-pulse" />
+            <Radio className="w-3.5 h-3.5 text-[#f48771] animate-pulse" />
           ) : (
-            <Users className="w-3.5 h-3.5 text-[#a6e3a1]" />
+            <Users className="w-3.5 h-3.5 text-[#89d185]" />
           )}
           <span className="truncate">{call.targetName}</span>
         </div>
-        <span className="text-[10px] text-[#a6e3a1] font-vscode-code">{statusText}</span>
+        <span className="text-[10px] text-[#89d185] font-vscode-code">{statusText}</span>
       </div>
 
       {/* Video Stage */}
-      <div className="flex-1 p-3 flex flex-col gap-3 bg-[#11111b]/60 overflow-y-auto">
-        <div className="relative rounded-lg overflow-hidden bg-[#11111b] border border-[#313244] aspect-video flex items-center justify-center">
+      <div className="flex-1 p-3 flex flex-col gap-3 bg-[#181818]/60 overflow-y-auto">
+        <div className="relative rounded-lg overflow-hidden bg-[#181818] border border-[#3c3c3c] aspect-video flex items-center justify-center">
           <video
             ref={remoteVideoRef}
             autoPlay
             playsInline
             className="w-full h-full object-cover"
           />
-          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#11111b]/80 text-[10px] font-vscode-code text-[#cdd6f4]">
+          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#181818]/80 text-[10px] font-vscode-code text-[#cccccc]">
             {call.targetName}
           </div>
         </div>
 
-        <div className="relative rounded-lg overflow-hidden bg-[#181825] border border-[#313244] aspect-video flex items-center justify-center">
+        <div className="relative rounded-lg overflow-hidden bg-[#252526] border border-[#3c3c3c] aspect-video flex items-center justify-center">
           <video
             ref={localVideoRef}
             autoPlay
@@ -264,22 +264,22 @@ export const WebRTCCallPane: React.FC<WebRTCCallPaneProps> = ({
             playsInline
             className="w-full h-full object-cover"
           />
-          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#11111b]/80 text-[10px] font-vscode-code text-[#cba6f7]">
+          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#181818]/80 text-[10px] font-vscode-code text-[#007acc]">
             You {isScreenSharing ? '(Screen)' : ''}
           </div>
         </div>
       </div>
 
       {/* Controls */}
-      <div className="p-3 border-t border-[#313244] bg-[#11111b] flex items-center justify-center gap-2.5">
+      <div className="p-3 border-t border-[#3c3c3c] bg-[#181818] flex items-center justify-center gap-2.5">
         <button
           type="button"
           onClick={toggleMute}
           title={isMuted ? 'Unmute' : 'Mute'}
           className={`p-2.5 rounded-lg border transition-colors cursor-pointer ${
             isMuted
-              ? 'bg-[#f38ba8]/20 border-[#f38ba8]/40 text-[#f38ba8]'
-              : 'bg-[#181825] border-[#313244] text-[#cdd6f4] hover:bg-[#313244]'
+              ? 'bg-[#f48771]/20 border-[#f48771]/40 text-[#f48771]'
+              : 'bg-[#252526] border-[#3c3c3c] text-[#cccccc] hover:bg-[#3c3c3c]'
           }`}
         >
           {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -291,8 +291,8 @@ export const WebRTCCallPane: React.FC<WebRTCCallPaneProps> = ({
           title={isCameraOff ? 'Turn Camera On' : 'Turn Camera Off'}
           className={`p-2.5 rounded-lg border transition-colors cursor-pointer ${
             isCameraOff
-              ? 'bg-[#f38ba8]/20 border-[#f38ba8]/40 text-[#f38ba8]'
-              : 'bg-[#181825] border-[#313244] text-[#cdd6f4] hover:bg-[#313244]'
+              ? 'bg-[#f48771]/20 border-[#f48771]/40 text-[#f48771]'
+              : 'bg-[#252526] border-[#3c3c3c] text-[#cccccc] hover:bg-[#3c3c3c]'
           }`}
         >
           {isCameraOff ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
@@ -304,8 +304,8 @@ export const WebRTCCallPane: React.FC<WebRTCCallPaneProps> = ({
           title="Share Screen"
           className={`p-2.5 rounded-lg border transition-colors cursor-pointer ${
             isScreenSharing
-              ? 'bg-[#cba6f7]/20 border-[#cba6f7] text-[#cba6f7]'
-              : 'bg-[#181825] border-[#313244] text-[#cdd6f4] hover:bg-[#313244]'
+              ? 'bg-[#007acc]/20 border-[#007acc] text-[#007acc]'
+              : 'bg-[#252526] border-[#3c3c3c] text-[#cccccc] hover:bg-[#3c3c3c]'
           }`}
         >
           <MonitorUp className="w-4 h-4" />
@@ -315,7 +315,7 @@ export const WebRTCCallPane: React.FC<WebRTCCallPaneProps> = ({
           type="button"
           onClick={hangUp}
           title="End Call"
-          className="px-3.5 py-2.5 rounded-lg bg-[#f38ba8] text-[#11111b] font-semibold text-xs flex items-center gap-1.5 hover:brightness-110 cursor-pointer"
+          className="px-3.5 py-2.5 rounded-lg bg-[#f48771] text-[#181818] font-semibold text-xs flex items-center gap-1.5 hover:brightness-110 cursor-pointer"
         >
           <PhoneOff className="w-4 h-4" />
           <span>End</span>

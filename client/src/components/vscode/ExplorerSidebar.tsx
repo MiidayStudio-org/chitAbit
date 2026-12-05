@@ -100,7 +100,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
   const [isGroupsOpen, setIsGroupsOpen] = useState(true);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [panelMode, setPanelMode] = useState<'explorer' | 'discovery'>('explorer');
-  const [chatFolder, setChatFolder] = useState<string>('all');
+  const [isExplorerPanelOpen, setIsExplorerPanelOpen] = useState(true);
+  const [chatFolder, setChatFolder] = useState<string>('channels');
   const [customFolders, setCustomFolders] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('chitabit_custom_folders');
@@ -326,10 +327,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       aria-label="VS Code Left Panel"
       className="flex h-full flex-shrink-0 select-none fixed md:relative left-0 top-0 bottom-0 z-30 md:z-auto shadow-2xl md:shadow-none"
     >
-      {/* 1. FAR-LEFT ACTIVITY BAR (48px, #11111b) */}
+      {/* 1. FAR-LEFT ACTIVITY BAR (48px, #181818) */}
       <nav
         aria-label="Activity Bar"
-        className="w-12 flex-shrink-0 bg-[#11111b] border-r border-[#313244] flex flex-col items-center justify-between py-2"
+        className="w-12 flex-shrink-0 bg-[#181818] border-r border-[#3c3c3c] flex flex-col items-center justify-between py-2"
       >
         <div className="flex flex-col items-center w-full gap-1">
           {/* App Brand Logo */}
@@ -337,16 +338,21 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             <img
               src="/logo.jpg"
               alt="chitAbit"
-              className="w-7 h-7 rounded-md object-cover border border-[#313244]"
+              className="w-7 h-7 rounded-md object-cover"
             />
           </div>
 
           {/* Explorer (Files) */}
           <button
             type="button"
-            title="Explorer"
+            title="Toggle Explorer Sidebar"
             onClick={() => {
-              setPanelMode('explorer');
+              if (panelMode === 'discovery') {
+                setPanelMode('explorer');
+                setIsExplorerPanelOpen(true);
+              } else {
+                setIsExplorerPanelOpen((prev) => !prev);
+              }
               if (isSettingsOpen || isSavedMessagesActive) {
                 onSelectChat({
                   type: 'channel',
@@ -359,8 +365,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             }}
             className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
               panelMode === 'explorer' && isExplorerActive
-                ? 'border-[#cba6f7] text-[#cdd6f4]'
-                : 'border-transparent text-[#6c7086] hover:text-[#cdd6f4]'
+                ? 'border-[#007acc] text-[#cccccc]'
+                : 'border-transparent text-[#858585] hover:text-[#cccccc]'
             }`}
           >
             <Files className="w-5 h-5" />
@@ -371,7 +377,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             title="Deep Search (Ctrl+Shift+F)"
             onClick={onOpenDeepSearch || onOpenCommandPalette}
-            className="w-full h-11 flex items-center justify-center border-l-2 border-transparent text-[#6c7086] hover:text-[#cdd6f4] transition-colors cursor-pointer"
+            className="w-full h-11 flex items-center justify-center border-l-2 border-transparent text-[#858585] hover:text-[#cccccc] transition-colors cursor-pointer"
           >
             <Search className="w-5 h-5" />
           </button>
@@ -386,8 +392,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             }}
             className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
               isSavedMessagesActive
-                ? 'border-[#cba6f7] text-[#cba6f7]'
-                : 'border-transparent text-[#6c7086] hover:text-[#cdd6f4]'
+                ? 'border-[#007acc] text-[#007acc]'
+                : 'border-transparent text-[#858585] hover:text-[#cccccc]'
             }`}
           >
             <Bookmark className="w-5 h-5" />
@@ -397,11 +403,14 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
           <button
             type="button"
             title="Developer Discovery (By City)"
-            onClick={() => setPanelMode((prev) => (prev === 'discovery' ? 'explorer' : 'discovery'))}
+            onClick={() => {
+              setIsExplorerPanelOpen(true);
+              setPanelMode((prev) => (prev === 'discovery' ? 'explorer' : 'discovery'));
+            }}
             className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
               panelMode === 'discovery'
-                ? 'border-[#cba6f7] text-[#cba6f7]'
-                : 'border-transparent text-[#6c7086] hover:text-[#cdd6f4]'
+                ? 'border-[#007acc] text-[#007acc]'
+                : 'border-transparent text-[#858585] hover:text-[#cccccc]'
             }`}
           >
             <MapPin className="w-5 h-5" />
@@ -425,7 +434,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   bio: currentUser.bio,
                 })
               }
-              className="p-1 rounded-full hover:bg-[#313244]/50 transition-colors cursor-pointer"
+              className="p-1 rounded-full hover:bg-[#3c3c3c]/50 transition-colors cursor-pointer"
             >
               <DualIdentityAvatar
                 avatarUrl={currentUser.avatarUrl}
@@ -442,8 +451,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             onClick={onOpenSettings}
             className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
               isSettingsOpen
-                ? 'border-[#cba6f7] text-[#cdd6f4]'
-                : 'border-transparent text-[#6c7086] hover:text-[#cdd6f4]'
+                ? 'border-[#007acc] text-[#cccccc]'
+                : 'border-transparent text-[#858585] hover:text-[#cccccc]'
             }`}
           >
             <Settings className="w-5 h-5" />
@@ -451,8 +460,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
         </div>
       </nav>
 
-      {/* 2. EXPLORER TREE SIDEBAR OR DEVELOPER DISCOVERY (240px, #181825) */}
-      {panelMode === 'discovery' ? (
+      {/* 2. EXPLORER TREE SIDEBAR OR DEVELOPER DISCOVERY (240px, #252526) */}
+      {isExplorerPanelOpen && (panelMode === 'discovery' ? (
         <DeveloperDiscoverySidebar
           onSelectChat={onSelectChat}
           onOpenUserProfile={(u) => onOpenUserProfile?.(u)}
@@ -460,17 +469,17 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       ) : (
       <aside
         aria-label="Explorer Tree"
-        className="w-[240px] flex-shrink-0 bg-[#181825] text-[#cdd6f4] border-r border-[#313244] flex flex-col h-full font-vscode-ui"
+        className="w-[240px] flex-shrink-0 bg-[#252526] text-[#cccccc] border-r border-[#3c3c3c] flex flex-col h-full font-vscode-ui"
       >
         {/* Uppercase EXPLORER Header */}
-        <div className="h-9 px-4 flex items-center justify-between border-b border-[#313244] flex-shrink-0">
+        <div className="h-9 px-4 flex items-center justify-between border-b border-[#3c3c3c] flex-shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#a6adc8]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d]">
               EXPLORER
             </span>
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                isConnected ? 'bg-[#a6e3a1]' : 'bg-[#f9e2af]'
+                isConnected ? 'bg-[#89d185]' : 'bg-[#cca700]'
               }`}
               title={isConnected ? 'Socket.IO Connected' : 'Reconnecting'}
             />
@@ -480,16 +489,15 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             type="button"
             onClick={onOpenAddFriend}
             title="Find / Add Registered User"
-            className="p-1 text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244] rounded-sm transition-colors cursor-pointer"
+            className="p-1 text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c] rounded-sm transition-colors cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5" />
           </button>
         </div>
 
         {/* Custom Chat Folders Filter Strip */}
-        <div className="px-2 py-1.5 border-b border-[#313244] flex items-center gap-1 overflow-x-auto no-scrollbar bg-[#11111b]/60">
+        <div className="px-2 py-1.5 border-b border-[#3c3c3c] flex items-center gap-1 overflow-x-auto no-scrollbar bg-[#181818]/60">
           {[
-            { id: 'all', label: 'All' },
             { id: 'channels', label: 'Channels' },
             { id: 'dms', label: 'DMs' },
             { id: 'groups', label: 'Groups' },
@@ -501,8 +509,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
               onClick={() => setChatFolder(f.id)}
               className={`px-2 py-0.5 rounded text-[10.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
                 chatFolder === f.id
-                  ? 'bg-[#313244] text-[#cba6f7]'
-                  : 'text-[#6c7086] hover:text-[#cdd6f4]'
+                  ? 'bg-[#3c3c3c] text-[#007acc]'
+                  : 'text-[#858585] hover:text-[#cccccc]'
               }`}
             >
               {f.label}
@@ -521,7 +529,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                 } catch {}
               }
             }}
-            className="p-0.5 rounded text-[#6c7086] hover:text-[#cba6f7] cursor-pointer flex-shrink-0"
+            className="p-0.5 rounded text-[#858585] hover:text-[#007acc] cursor-pointer flex-shrink-0"
           >
             <Plus className="w-3 h-3" />
           </button>
@@ -531,8 +539,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
         <div className="flex-1 overflow-y-auto py-1">
           {/* Pending Friend Requests */}
           {incomingRequests.length > 0 && (
-            <div className="mx-2 my-1.5 p-2 bg-[#11111b] border border-[#313244]">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#f9e2af] mb-1.5">
+            <div className="mx-2 my-1.5 p-2 bg-[#181818] border border-[#3c3c3c]">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#cca700] mb-1.5">
                 PENDING REQUESTS ({incomingRequests.length})
               </div>
               <div className="space-y-1">
@@ -541,14 +549,14 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     key={req.id}
                     className="flex items-center justify-between text-[12px] font-vscode-code"
                   >
-                    <span className="truncate text-[#cdd6f4]">
+                    <span className="truncate text-[#cccccc]">
                       @{req.sender_username || 'user'}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => onRespondFriendRequest(req.id, 'accept')}
-                        className="p-0.5 text-[#a6e3a1] hover:bg-[#313244] cursor-pointer"
+                        className="p-0.5 text-[#89d185] hover:bg-[#3c3c3c] cursor-pointer"
                         title="Accept"
                       >
                         <Check className="w-3.5 h-3.5" />
@@ -556,7 +564,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                       <button
                         type="button"
                         onClick={() => onRespondFriendRequest(req.id, 'decline')}
-                        className="p-0.5 text-[#f38ba8] hover:bg-[#313244] cursor-pointer"
+                        className="p-0.5 text-[#f48771] hover:bg-[#3c3c3c] cursor-pointer"
                         title="Decline"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -573,25 +581,25 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             <button
               type="button"
               onClick={() => setIsWorkspaceOpen((prev) => !prev)}
-              className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#cdd6f4] hover:bg-[#313244]/50 cursor-pointer"
+              className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#cccccc] hover:bg-[#3c3c3c]/50 cursor-pointer"
             >
               {isWorkspaceOpen ? (
-                <ChevronDown className="w-3.5 h-3.5 text-[#a6adc8]" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#9d9d9d]" />
               ) : (
-                <ChevronRight className="w-3.5 h-3.5 text-[#a6adc8]" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#9d9d9d]" />
               )}
               <span>CHITABIT-WORKSPACE</span>
             </button>
 
             {isWorkspaceOpen && (
-              <div className="ml-3 border-l border-[#313244]">
+              <div className="ml-3 border-l border-[#3c3c3c]">
                 {/* Section 1: CHANNELS (4) */}
                 {(chatFolder === 'all' || chatFolder === 'channels') && (
                 <div>
                   <button
                     type="button"
                     onClick={() => setIsChannelsOpen((prev) => !prev)}
-                    className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#a6adc8] hover:bg-[#313244]/40 cursor-pointer"
+                    className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40 cursor-pointer"
                   >
                     {isChannelsOpen ? (
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -602,7 +610,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   </button>
 
                   {isChannelsOpen && (
-                    <div className="ml-3 border-l border-[#313244]">
+                    <div className="ml-3 border-l border-[#3c3c3c]">
                       {displayChannels
                         .filter((ch) => !archivedIds.has(`channel:${ch.id}`))
                         .map((ch) => {
@@ -654,14 +662,14 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                             }
                             className={`w-full px-2.5 py-1 flex items-center justify-between text-[12.5px] font-vscode-code transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-[#313244] text-[#cdd6f4]'
-                                : 'text-[#a6adc8] hover:bg-[#313244]/50 hover:text-[#cdd6f4]'
+                                ? 'bg-[#3c3c3c] text-[#cccccc]'
+                                : 'text-[#9d9d9d] hover:bg-[#3c3c3c]/50 hover:text-[#cccccc]'
                             }`}
                           >
                             <span className="flex items-center gap-1.5 truncate">
                               <Hash
                                 className={`w-3.5 h-3.5 flex-shrink-0 ${
-                                  isSelected ? 'text-[#cba6f7]' : 'text-[#6c7086]'
+                                  isSelected ? 'text-[#007acc]' : 'text-[#858585]'
                                 }`}
                               />
                               <span className="truncate">{ch.name}.chat</span>
@@ -669,13 +677,13 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
                             <span className="flex items-center gap-1 flex-shrink-0">
                               {isMuted && (
-                                <BellOff className="w-3 h-3 text-[#6c7086]" />
+                                <BellOff className="w-3 h-3 text-[#858585]" />
                               )}
                               {isTyping && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#a6e3a1] animate-pulse" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#89d185] animate-pulse" />
                               )}
                               {unread > 0 && (
-                                <span className="px-1.5 py-0.2 rounded-full bg-[#cba6f7] text-[#11111b] text-[10px] font-bold">
+                                <span className="px-1.5 py-0.2 rounded-full bg-[#007acc] text-white text-[10px] font-bold">
                                   {unread}
                                 </span>
                               )}
@@ -694,7 +702,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsDmsOpen((prev) => !prev)}
-                    className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#a6adc8] hover:bg-[#313244]/40 cursor-pointer"
+                    className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40 cursor-pointer"
                   >
                     {isDmsOpen ? (
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -705,7 +713,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   </button>
 
                   {isDmsOpen && (
-                    <div className="ml-3 border-l border-[#313244]">
+                    <div className="ml-3 border-l border-[#3c3c3c]">
                       {displayDirectMessages
                         .filter((dm) => !archivedIds.has(`dm:${dm.id}`))
                         .map((dm) => {
@@ -753,8 +761,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                             }
                             className={`w-full px-2.5 py-1 flex items-center justify-between text-[12.5px] font-vscode-code transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-[#313244] text-[#cdd6f4]'
-                                : 'text-[#a6adc8] hover:bg-[#313244]/50 hover:text-[#cdd6f4]'
+                                ? 'bg-[#3c3c3c] text-[#cccccc]'
+                                : 'text-[#9d9d9d] hover:bg-[#3c3c3c]/50 hover:text-[#cccccc]'
                             }`}
                           >
                             <div className="flex items-center gap-2 min-w-0">
@@ -783,10 +791,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                                   showIndicatorDot={false}
                                 />
                                 <span
-                                  className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-[#181825] ${
+                                  className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-[#252526] ${
                                     dm.status === 'online'
-                                      ? 'bg-[#a6e3a1]'
-                                      : 'bg-[#6c7086]'
+                                      ? 'bg-[#89d185]'
+                                      : 'bg-[#858585]'
                                   }`}
                                 />
                               </div>
@@ -796,13 +804,13 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
                             <span className="flex items-center gap-1 flex-shrink-0">
                               {isMuted && (
-                                <BellOff className="w-3 h-3 text-[#6c7086]" />
+                                <BellOff className="w-3 h-3 text-[#858585]" />
                               )}
                               {isTyping && (
-                                <span className="text-[10px] text-[#a6e3a1]">...</span>
+                                <span className="text-[10px] text-[#89d185]">...</span>
                               )}
                               {unread > 0 && (
-                                <span className="px-1.5 py-0.2 rounded-full bg-[#cba6f7] text-[#11111b] text-[10px] font-bold">
+                                <span className="px-1.5 py-0.2 rounded-full bg-[#007acc] text-white text-[10px] font-bold">
                                   {unread}
                                 </span>
                               )}
@@ -818,7 +826,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                 {/* Section 2b: GROUPS & BROADCAST CHANNELS */}
                 {(chatFolder === 'all' || chatFolder === 'groups') && (
                   <div className="mt-1">
-                    <div className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#a6adc8] hover:bg-[#313244]/40">
+                    <div className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40">
                       <button
                         type="button"
                         onClick={() => setIsGroupsOpen((prev) => !prev)}
@@ -835,33 +843,33 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                         type="button"
                         onClick={() => setShowCreateGroup((prev) => !prev)}
                         title="Create Group (up to 100) or Broadcast Channel"
-                        className="p-0.5 hover:text-[#cba6f7] cursor-pointer"
+                        className="p-0.5 hover:text-[#007acc] cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
 
                     {showCreateGroup && (
-                      <form onSubmit={(e) => void handleCreateGroup(e)} className="mx-2 my-1 p-2 bg-[#11111b] border border-[#313244] space-y-1.5">
+                      <form onSubmit={(e) => void handleCreateGroup(e)} className="mx-2 my-1 p-2 bg-[#181818] border border-[#3c3c3c] space-y-1.5">
                         <input
                           type="text"
                           value={newGroupName}
                           onChange={(e) => setNewGroupName(e.target.value)}
                           placeholder="Group / Broadcast name..."
-                          className="w-full bg-[#181825] border border-[#313244] px-2 py-1 text-[11px] text-[#cdd6f4] outline-none focus:border-[#cba6f7]"
+                          className="w-full bg-[#252526] border border-[#3c3c3c] px-2 py-1 text-[11px] text-[#cccccc] outline-none focus:border-[#007acc]"
                         />
-                        <label className="flex items-center gap-1.5 text-[10px] text-[#a6adc8] cursor-pointer">
+                        <label className="flex items-center gap-1.5 text-[10px] text-[#9d9d9d] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={newGroupBroadcast}
                             onChange={(e) => setNewGroupBroadcast(e.target.checked)}
-                            className="accent-[#cba6f7]"
+                            className="accent-[#007acc]"
                           />
                           <span>One-way Broadcast Channel</span>
                         </label>
                         <button
                           type="submit"
-                          className="w-full py-1 bg-[#cba6f7] text-[#11111b] text-[11px] font-semibold cursor-pointer"
+                          className="w-full py-1 bg-[#007acc] text-white text-[11px] font-semibold cursor-pointer"
                         >
                           Create
                         </button>
@@ -869,9 +877,9 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     )}
 
                     {isGroupsOpen && (
-                      <div className="ml-3 border-l border-[#313244]">
+                      <div className="ml-3 border-l border-[#3c3c3c]">
                         {groups.length === 0 ? (
-                          <div className="px-2.5 py-1 text-[11px] text-[#6c7086] italic">
+                          <div className="px-2.5 py-1 text-[11px] text-[#858585] italic">
                             No groups yet (+ to create)
                           </div>
                         ) : (
@@ -893,19 +901,19 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                                 }
                                 className={`w-full px-2.5 py-1 flex items-center justify-between text-[12.5px] font-vscode-code cursor-pointer ${
                                   isSelected
-                                    ? 'bg-[#313244] text-[#cdd6f4]'
-                                    : 'text-[#a6adc8] hover:bg-[#313244]/50 hover:text-[#cdd6f4]'
+                                    ? 'bg-[#3c3c3c] text-[#cccccc]'
+                                    : 'text-[#9d9d9d] hover:bg-[#3c3c3c]/50 hover:text-[#cccccc]'
                                 }`}
                               >
                                 <span className="flex items-center gap-1.5 truncate">
                                   {grp.is_broadcast ? (
-                                    <Radio className="w-3.5 h-3.5 text-[#f9e2af] flex-shrink-0" />
+                                    <Radio className="w-3.5 h-3.5 text-[#cca700] flex-shrink-0" />
                                   ) : (
-                                    <Users className="w-3.5 h-3.5 text-[#89b4fa] flex-shrink-0" />
+                                    <Users className="w-3.5 h-3.5 text-[#3794ff] flex-shrink-0" />
                                   )}
                                   <span className="truncate">{grp.name}</span>
                                 </span>
-                                <span className="text-[10px] text-[#6c7086]">
+                                <span className="text-[10px] text-[#858585]">
                                   {grp.member_count || 1}
                                 </span>
                               </button>
@@ -922,7 +930,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsBotsOpen((prev) => !prev)}
-                    className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#a6adc8] hover:bg-[#313244]/40 cursor-pointer"
+                    className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40 cursor-pointer"
                   >
                     {isBotsOpen ? (
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -933,7 +941,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   </button>
 
                   {isBotsOpen && (
-                    <div className="ml-3 border-l border-[#313244]">
+                    <div className="ml-3 border-l border-[#3c3c3c]">
                       <button
                         type="button"
                         onClick={() =>
@@ -950,15 +958,15 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                         }
                         className={`w-full px-2.5 py-1 flex items-center justify-between text-[12.5px] font-vscode-code transition-colors cursor-pointer ${
                           !isSettingsOpen && activeChat?.id === 'devbot'
-                            ? 'bg-[#313244] text-[#cdd6f4]'
-                            : 'text-[#a6adc8] hover:bg-[#313244]/50 hover:text-[#cdd6f4]'
+                            ? 'bg-[#3c3c3c] text-[#cccccc]'
+                            : 'text-[#9d9d9d] hover:bg-[#3c3c3c]/50 hover:text-[#cccccc]'
                         }`}
                       >
                         <span className="flex items-center gap-1.5 truncate">
-                          <Cpu className="w-3.5 h-3.5 text-[#89b4fa] flex-shrink-0" />
+                          <Cpu className="w-3.5 h-3.5 text-[#3794ff] flex-shrink-0" />
                           <span className="truncate">devbot.ai</span>
                         </span>
-                        <span className="px-1.5 py-0.2 rounded bg-[#a6e3a1]/15 text-[#a6e3a1] text-[9px] font-bold">
+                        <span className="px-1.5 py-0.2 rounded bg-[#89d185]/15 text-[#89d185] text-[9px] font-bold">
                           {isBotTyping ? 'BUSY' : 'READY'}
                         </span>
                       </button>
@@ -972,7 +980,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsArchivedOpen((prev) => !prev)}
-                      className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+                      className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#858585] hover:text-[#cccccc] cursor-pointer"
                     >
                       {isArchivedOpen ? (
                         <ChevronDown className="w-3.5 h-3.5" />
@@ -983,17 +991,17 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                       <span>ARCHIVED ({archivedIds.size})</span>
                     </button>
                     {isArchivedOpen && (
-                      <div className="ml-3 border-l border-[#313244] space-y-0.5">
+                      <div className="ml-3 border-l border-[#3c3c3c] space-y-0.5">
                         {Array.from(archivedIds).map((archId) => (
                           <div
                             key={`arch-${archId}`}
-                            className="px-2.5 py-1 flex items-center justify-between text-[12px] font-vscode-code text-[#6c7086] hover:text-[#cdd6f4]"
+                            className="px-2.5 py-1 flex items-center justify-between text-[12px] font-vscode-code text-[#858585] hover:text-[#cccccc]"
                           >
                             <span className="truncate">{archId}</span>
                             <button
                               type="button"
                               onClick={() => toggleArchiveChat(archId)}
-                              className="text-[10px] text-[#89b4fa] hover:underline cursor-pointer"
+                              className="text-[10px] text-[#3794ff] hover:underline cursor-pointer"
                             >
                               Restore
                             </button>
@@ -1013,9 +1021,9 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
           <div
             style={{ top: chatMenu.y, left: chatMenu.x }}
             onClick={(e) => e.stopPropagation()}
-            className="fixed z-50 w-44 rounded-lg bg-[#181825] border border-[#313244] shadow-2xl py-1 text-xs text-[#cdd6f4]"
+            className="fixed z-50 w-44 rounded-lg bg-[#252526] border border-[#3c3c3c] shadow-2xl py-1 text-xs text-[#cccccc]"
           >
-            <div className="px-3 py-1 text-[10px] font-vscode-code text-[#6c7086] truncate border-b border-[#313244]">
+            <div className="px-3 py-1 text-[10px] font-vscode-code text-[#858585] truncate border-b border-[#3c3c3c]">
               {chatMenu.label}
             </div>
             <button
@@ -1024,9 +1032,9 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                 toggleMuteChat(chatMenu.id);
                 setChatMenu(null);
               }}
-              className="w-full px-3 py-2 text-left hover:bg-[#313244] flex items-center gap-2 cursor-pointer"
+              className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c] flex items-center gap-2 cursor-pointer"
             >
-              <BellOff className="w-3.5 h-3.5 text-[#f9e2af]" />
+              <BellOff className="w-3.5 h-3.5 text-[#cca700]" />
               <span>{mutedIds.has(chatMenu.id) ? 'Unmute Notifications' : 'Mute Notifications'}</span>
             </button>
             <button
@@ -1035,15 +1043,15 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                 toggleArchiveChat(chatMenu.id);
                 setChatMenu(null);
               }}
-              className="w-full px-3 py-2 text-left hover:bg-[#313244] flex items-center gap-2 cursor-pointer"
+              className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c] flex items-center gap-2 cursor-pointer"
             >
-              <Archive className="w-3.5 h-3.5 text-[#89b4fa]" />
+              <Archive className="w-3.5 h-3.5 text-[#3794ff]" />
               <span>{archivedIds.has(chatMenu.id) ? 'Unarchive Chat' : 'Archive Chat'}</span>
             </button>
           </div>
         )}
       </aside>
-      )}
+      ))}
     </div>
   );
 };

@@ -80,7 +80,7 @@ export const DualIdentityAvatar: React.FC<DualIdentityAvatarProps> = ({
       >
         {/* FRONT FACE: Developer Language Badge */}
         <div
-          className="absolute inset-0 w-full h-full rounded-full bg-[#181825] border border-[#313244] flex items-center justify-center overflow-hidden shadow-sm"
+          className="absolute inset-0 w-full h-full rounded-full flex items-center justify-center overflow-hidden"
           style={{
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
@@ -95,7 +95,7 @@ export const DualIdentityAvatar: React.FC<DualIdentityAvatarProps> = ({
           {/* Green Indicator Dot when local photo is linked */}
           {hasImage && showIndicatorDot && (
             <span
-              className="absolute top-0 right-0 rounded-full bg-[#a6e3a1] border border-[#181825] shadow-sm pointer-events-none"
+              className="absolute top-0 right-0 rounded-full bg-[#89d185] border border-[#252526] shadow-sm pointer-events-none"
               style={{
                 width: dotSize,
                 height: dotSize,
@@ -108,7 +108,7 @@ export const DualIdentityAvatar: React.FC<DualIdentityAvatarProps> = ({
         {/* BACK FACE: Uploaded Local Device Photo */}
         {hasImage && (
           <div
-            className="absolute inset-0 w-full h-full rounded-full border-2 border-[#cba6f7] overflow-hidden bg-[#11111b] shadow-md flex items-center justify-center pointer-events-none"
+            className="absolute inset-0 w-full h-full rounded-full overflow-hidden flex items-center justify-center pointer-events-none"
             style={{
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',

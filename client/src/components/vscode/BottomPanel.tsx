@@ -288,12 +288,12 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
   return (
     <section
       aria-label="Integrated VS Code Panel"
-      className={`border-t border-[#313244] bg-[#1e1e2e] text-[#cdd6f4] flex flex-col font-mono select-none transition-all duration-200 z-20 flex-shrink-0 ${
+      className={`border-t border-[#3c3c3c] bg-[#1e1e1e] text-[#cccccc] flex flex-col font-mono select-none transition-all duration-200 z-20 flex-shrink-0 ${
         isExpanded ? 'h-[440px]' : 'h-64'
       }`}
     >
       {/* 1. Panel Header Strip */}
-      <div className="h-8 px-3 bg-[#181825] border-b border-[#313244] flex items-center justify-between text-xs flex-shrink-0">
+      <div className="h-8 px-3 bg-[#252526] border-b border-[#3c3c3c] flex items-center justify-between text-xs flex-shrink-0">
         <div className="flex items-center gap-1">
           {/* TERMINAL TAB */}
           <button
@@ -301,11 +301,11 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
             onClick={() => setActiveTab('terminal')}
             className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold cursor-pointer transition-colors ${
               activeTab === 'terminal'
-                ? 'text-[#cdd6f4] border-b-2 border-[#cba6f7] bg-[#313244]/40 font-bold'
-                : 'text-[#6c7086] hover:text-[#cdd6f4]'
+                ? 'text-[#cccccc] border-b-2 border-[#007acc] bg-[#3c3c3c]/40 font-bold'
+                : 'text-[#858585] hover:text-[#cccccc]'
             }`}
           >
-            <Terminal className="w-3.5 h-3.5 text-[#a6e3a1]" />
+            <Terminal className="w-3.5 h-3.5 text-[#89d185]" />
             <span>TERMINAL</span>
           </button>
 
@@ -315,11 +315,11 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
             onClick={() => setActiveTab('output')}
             className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold cursor-pointer transition-colors ${
               activeTab === 'output'
-                ? 'text-[#cdd6f4] border-b-2 border-[#cba6f7] bg-[#313244]/40 font-bold'
-                : 'text-[#6c7086] hover:text-[#cdd6f4]'
+                ? 'text-[#cccccc] border-b-2 border-[#007acc] bg-[#3c3c3c]/40 font-bold'
+                : 'text-[#858585] hover:text-[#cccccc]'
             }`}
           >
-            <FileText className="w-3.5 h-3.5 text-[#f9e2af]" />
+            <FileText className="w-3.5 h-3.5 text-[#cca700]" />
             <span>OUTPUT</span>
           </button>
 
@@ -329,14 +329,14 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
             onClick={() => setActiveTab('problems')}
             className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold cursor-pointer transition-colors ${
               activeTab === 'problems'
-                ? 'text-[#cdd6f4] border-b-2 border-[#cba6f7] bg-[#313244]/40 font-bold'
-                : 'text-[#6c7086] hover:text-[#cdd6f4]'
+                ? 'text-[#cccccc] border-b-2 border-[#007acc] bg-[#3c3c3c]/40 font-bold'
+                : 'text-[#858585] hover:text-[#cccccc]'
             }`}
           >
-            <AlertCircle className="w-3.5 h-3.5 text-[#89b4fa]" />
+            <AlertCircle className="w-3.5 h-3.5 text-[#3794ff]" />
             <span>PROBLEMS</span>
             {totalChannelUnreads > 0 && (
-              <span className="ml-0.5 px-1 bg-[#313244] text-[#cba6f7] rounded-full text-[10px] font-bold">
+              <span className="ml-0.5 px-1 bg-[#3c3c3c] text-[#007acc] rounded-full text-[10px] font-bold">
                 {totalChannelUnreads}
               </span>
             )}
@@ -344,13 +344,13 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
         </div>
 
         {/* Header Right Controls */}
-        <div className="flex items-center gap-1 text-[#6c7086]">
+        <div className="flex items-center gap-1 text-[#858585]">
           {activeTab === 'terminal' && (
             <button
               type="button"
               title="Clear Terminal (clear)"
               onClick={() => setTerminalHistory([])}
-              className="p-1 hover:text-[#cdd6f4] hover:bg-[#313244] rounded cursor-pointer"
+              className="p-1 hover:text-[#cccccc] hover:bg-[#3c3c3c] rounded cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -360,7 +360,7 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
             type="button"
             title={isExpanded ? 'Restore Panel Size' : 'Maximize Panel Size'}
             onClick={() => setIsExpanded((prev) => !prev)}
-            className="p-1 hover:text-[#cdd6f4] hover:bg-[#313244] rounded cursor-pointer"
+            className="p-1 hover:text-[#cccccc] hover:bg-[#3c3c3c] rounded cursor-pointer"
           >
             {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
           </button>
@@ -369,7 +369,7 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
             type="button"
             title="Close Panel (Ctrl+~)"
             onClick={onClose}
-            className="p-1 hover:text-[#cdd6f4] hover:bg-[#313244] rounded cursor-pointer"
+            className="p-1 hover:text-[#cccccc] hover:bg-[#3c3c3c] rounded cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -377,15 +377,15 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
       </div>
 
       {/* 2. Panel Content Body */}
-      <div className="flex-1 overflow-hidden flex bg-[#1e1e2e]">
+      <div className="flex-1 overflow-hidden flex bg-[#1e1e1e]">
         {/* VIEW 1: TERMINAL SPLIT LAYOUT */}
         {activeTab === 'terminal' && (
           <div className="flex-1 flex overflow-hidden">
             {/* LEFT PANEL: 4 CHANNEL INSTANCES */}
-            <div className="w-36 sm:w-48 flex-shrink-0 bg-[#181825] border-r border-[#313244] flex flex-col select-none">
-              <div className="h-7 px-3 flex items-center justify-between text-[11px] font-bold text-[#6c7086] border-b border-[#313244]/60 tracking-wider uppercase">
+            <div className="w-36 sm:w-48 flex-shrink-0 bg-[#252526] border-r border-[#3c3c3c] flex flex-col select-none">
+              <div className="h-7 px-3 flex items-center justify-between text-[11px] font-bold text-[#858585] border-b border-[#3c3c3c]/60 tracking-wider uppercase">
                 <span>INSTANCES (4)</span>
-                <span className="text-[10px] text-[#a6adc8]">zsh</span>
+                <span className="text-[10px] text-[#9d9d9d]">zsh</span>
               </div>
 
               <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
@@ -401,12 +401,12 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
                       onClick={() => handleSelectTerminalChannel(channelItem)}
                       className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer text-left ${
                         isSelected
-                          ? 'bg-[#313244] text-[#cba6f7] font-bold border-l-2 border-[#cba6f7]'
-                          : 'text-[#a6adc8] hover:bg-[#313244]/50 hover:text-[#cdd6f4]'
+                          ? 'bg-[#3c3c3c] text-[#007acc] font-bold border-l-2 border-[#007acc]'
+                          : 'text-[#9d9d9d] hover:bg-[#3c3c3c]/50 hover:text-[#cccccc]'
                       }`}
                     >
                       <div className="flex items-center gap-2 truncate">
-                        <Terminal className={`w-3.5 h-3.5 flex-shrink-0 ${isSelected ? 'text-[#a6e3a1]' : 'text-[#6c7086]'}`} />
+                        <Terminal className={`w-3.5 h-3.5 flex-shrink-0 ${isSelected ? 'text-[#89d185]' : 'text-[#858585]'}`} />
                         <span className="truncate">
                           {index + 1}: #{channelItem.name}
                         </span>
@@ -414,10 +414,10 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
 
                       <div className="flex items-center gap-1 flex-shrink-0">
                         {isTyping && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#cba6f7] animate-ping" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#007acc] animate-ping" />
                         )}
                         {unread > 0 && (
-                          <span className="px-1.5 py-0.2 bg-[#cba6f7] text-[#11111b] text-[9px] font-bold rounded-full">
+                          <span className="px-1.5 py-0.2 bg-[#007acc] text-white text-[9px] font-bold rounded-full">
                             {unread}
                           </span>
                         )}
@@ -427,19 +427,19 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
                 })}
               </div>
 
-              <div className="p-2 border-t border-[#313244]/60 text-[10px] text-[#6c7086] text-center">
+              <div className="p-2 border-t border-[#3c3c3c]/60 text-[10px] text-[#858585] text-center">
                 <span>Click instance to switch</span>
               </div>
             </div>
 
             {/* RIGHT PANEL: ACTIVE SHELL & CHAT STREAM */}
-            <div className="flex-1 flex flex-col bg-[#1e1e2e] overflow-hidden text-xs">
+            <div className="flex-1 flex flex-col bg-[#1e1e1e] overflow-hidden text-xs">
               {/* History Stream */}
               <div className="flex-1 overflow-y-auto p-3 space-y-1 select-text">
                 {terminalHistory.map((line) => {
                   if (line.type === 'system') {
                     return (
-                      <div key={line.id} className="text-[#6c7086] italic text-[11px] leading-relaxed">
+                      <div key={line.id} className="text-[#858585] italic text-[11px] leading-relaxed">
                         [{line.timestamp}] {line.text}
                       </div>
                     );
@@ -447,26 +447,26 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
 
                   if (line.type === 'input') {
                     return (
-                      <div key={line.id} className="text-[#cdd6f4] font-semibold flex items-start gap-1">
-                        <span className="text-[#a6e3a1] font-bold">chitAbit</span>
-                        <span className="text-[#89b4fa] font-bold">git:(<span className="text-[#f9e2af]">main</span>)</span>
-                        <span className="text-[#cba6f7] font-bold">#{activeTerminalChannel.name}</span>
+                      <div key={line.id} className="text-[#cccccc] font-semibold flex items-start gap-1">
+                        <span className="text-[#89d185] font-bold">chitAbit</span>
+                        <span className="text-[#3794ff] font-bold">git:(<span className="text-[#cca700]">main</span>)</span>
+                        <span className="text-[#007acc] font-bold">#{activeTerminalChannel.name}</span>
                         <span className="text-[#94e2d5] font-bold">➜</span>
-                        <span className="text-[#cdd6f4] ml-1">{line.text.split('➜ ')[1] || line.text}</span>
+                        <span className="text-[#cccccc] ml-1">{line.text.split('➜ ')[1] || line.text}</span>
                       </div>
                     );
                   }
 
                   if (line.type === 'error') {
                     return (
-                      <div key={line.id} className="text-[#f38ba8] pl-2 border-l border-[#f38ba8]/40 whitespace-pre-wrap">
+                      <div key={line.id} className="text-[#f48771] pl-2 border-l border-[#f48771]/40 whitespace-pre-wrap">
                         {line.text}
                       </div>
                     );
                   }
 
                   return (
-                    <div key={line.id} className="text-[#a6adc8] pl-2 border-l border-[#45475a] whitespace-pre-wrap leading-relaxed">
+                    <div key={line.id} className="text-[#9d9d9d] pl-2 border-l border-[#474747] whitespace-pre-wrap leading-relaxed">
                       {line.text}
                     </div>
                   );
@@ -477,13 +477,13 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
               {/* ZSH-style Command Prompt Input Bar */}
               <form
                 onSubmit={handleRunCommand}
-                className="p-2 bg-[#181825] border-t border-[#313244] flex items-center gap-2 flex-shrink-0"
+                className="p-2 bg-[#252526] border-t border-[#3c3c3c] flex items-center gap-2 flex-shrink-0"
               >
                 {/* ZSH Prompt Prefix */}
                 <div className="flex items-center gap-1.5 flex-shrink-0 select-none">
-                  <span className="hidden sm:inline text-[#a6e3a1] font-bold">chitAbit</span>
-                  <span className="hidden md:inline text-[#89b4fa] font-bold">git:(<span className="text-[#f9e2af]">main</span>)</span>
-                  <span className="text-[#cba6f7] font-bold">#{activeTerminalChannel.name}</span>
+                  <span className="hidden sm:inline text-[#89d185] font-bold">chitAbit</span>
+                  <span className="hidden md:inline text-[#3794ff] font-bold">git:(<span className="text-[#cca700]">main</span>)</span>
+                  <span className="text-[#007acc] font-bold">#{activeTerminalChannel.name}</span>
                   <span className="text-[#94e2d5] font-bold">➜</span>
                 </div>
 
@@ -494,14 +494,14 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
                   value={terminalInput}
                   onChange={(e) => setTerminalInput(e.target.value)}
                   placeholder={`Type command or message into #${activeTerminalChannel.name}...`}
-                  className="flex-1 bg-transparent text-[#cdd6f4] outline-none font-mono text-xs border-none p-0 focus:ring-0"
+                  className="flex-1 bg-transparent text-[#cccccc] outline-none font-mono text-xs border-none p-0 focus:ring-0"
                   autoFocus
                 />
 
                 <button
                   type="submit"
                   disabled={!terminalInput.trim()}
-                  className="px-2.5 py-1 rounded bg-[#cba6f7] hover:bg-[#b4befe] text-[#11111b] font-bold text-xs transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1"
+                  className="px-2.5 py-1 rounded bg-[#007acc] hover:bg-[#b4befe] text-[#181818] font-bold text-xs transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1"
                 >
                   <Send className="w-3 h-3 stroke-[2.5]" />
                   <span className="hidden sm:inline">Run</span>
@@ -513,30 +513,30 @@ Git Branch: main | Shell: zsh 5.9 | Socket: ${socketConnected ? 'Connected' : 'D
 
         {/* VIEW 2: OUTPUT STREAM */}
         {activeTab === 'output' && (
-          <div className="flex-1 p-3 overflow-y-auto space-y-1.5 text-xs text-[#a6adc8]">
-            <div className="text-[#6c7086] border-b border-[#313244] pb-1 text-[11px]">
+          <div className="flex-1 p-3 overflow-y-auto space-y-1.5 text-xs text-[#9d9d9d]">
+            <div className="text-[#858585] border-b border-[#3c3c3c] pb-1 text-[11px]">
               [Telemetry Output Stream] ChatAbit v1.2.0 • Socket connection active
             </div>
-            <p className="text-[#a6e3a1]">[WS] Connected to WebSocket gateway on wss://chatabit.internal</p>
-            <p className="text-[#89b4fa]">[Sync] Catchup sync verified for 4 channels (#general, #javascript, #python, #devops)</p>
-            <p className="text-[#cdd6f4]">[Auth] Authenticated as @{currentUser?.username || 'Guest'}</p>
-            <p className="text-[#f9e2af]">[DevBot] Standby mode active — awaiting v2.0 pair programmer runtime</p>
+            <p className="text-[#89d185]">[WS] Connected to WebSocket gateway on wss://chatabit.internal</p>
+            <p className="text-[#3794ff]">[Sync] Catchup sync verified for 4 channels (#general, #javascript, #python, #devops)</p>
+            <p className="text-[#cccccc]">[Auth] Authenticated as @{currentUser?.username || 'Guest'}</p>
+            <p className="text-[#cca700]">[DevBot] Standby mode active — awaiting v2.0 pair programmer runtime</p>
           </div>
         )}
 
         {/* VIEW 3: PROBLEMS CENTER */}
         {activeTab === 'problems' && (
           <div className="flex-1 p-3 overflow-y-auto text-xs">
-            <div className="text-[#6c7086] border-b border-[#313244] pb-1 text-[11px] mb-2">
+            <div className="text-[#858585] border-b border-[#3c3c3c] pb-1 text-[11px] mb-2">
               0 Errors, 0 Warnings • Workspace clean
             </div>
             {totalChannelUnreads > 0 ? (
-              <div className="p-2.5 rounded bg-[#313244]/40 border border-[#45475a] text-[#89b4fa] flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-[#89b4fa]" />
+              <div className="p-2.5 rounded bg-[#3c3c3c]/40 border border-[#474747] text-[#3794ff] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-[#3794ff]" />
                 <span>You have {totalChannelUnreads} unread messages across active channels.</span>
               </div>
             ) : (
-              <div className="text-center py-8 text-[#6c7086]">
+              <div className="text-center py-8 text-[#858585]">
                 <p>No problems detected in workspace.</p>
               </div>
             )}

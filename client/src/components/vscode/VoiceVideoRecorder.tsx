@@ -131,7 +131,7 @@ export const VoiceVideoRecorder: React.FC<VoiceVideoRecorderProps> = ({ onSendMe
     return (
       <div className="flex items-center gap-0.5 relative">
         {errorMsg && (
-          <div className="absolute bottom-full left-0 mb-2 px-2.5 py-1 rounded bg-[#f38ba8]/20 border border-[#f38ba8]/40 text-[#f38ba8] text-[11px] whitespace-nowrap">
+          <div className="absolute bottom-full left-0 mb-2 px-2.5 py-1 rounded bg-[#f48771]/20 border border-[#f48771]/40 text-[#f48771] text-[11px] whitespace-nowrap">
             {errorMsg}
           </div>
         )}
@@ -139,7 +139,7 @@ export const VoiceVideoRecorder: React.FC<VoiceVideoRecorderProps> = ({ onSendMe
           type="button"
           onClick={() => void startRecording('voice')}
           title="Record Voice Note"
-          className="p-1.5 rounded text-[#a6adc8] hover:text-[#cba6f7] hover:bg-[#313244]/60 transition-colors cursor-pointer"
+          className="p-1.5 rounded text-[#9d9d9d] hover:text-[#007acc] hover:bg-[#3c3c3c]/60 transition-colors cursor-pointer"
         >
           <Mic className="w-3.5 h-3.5" />
         </button>
@@ -147,7 +147,7 @@ export const VoiceVideoRecorder: React.FC<VoiceVideoRecorderProps> = ({ onSendMe
           type="button"
           onClick={() => void startRecording('video_note')}
           title="Record Instant Video Note"
-          className="p-1.5 rounded text-[#a6adc8] hover:text-[#cba6f7] hover:bg-[#313244]/60 transition-colors cursor-pointer"
+          className="p-1.5 rounded text-[#9d9d9d] hover:text-[#007acc] hover:bg-[#3c3c3c]/60 transition-colors cursor-pointer"
         >
           <Video className="w-3.5 h-3.5" />
         </button>
@@ -156,18 +156,18 @@ export const VoiceVideoRecorder: React.FC<VoiceVideoRecorderProps> = ({ onSendMe
   }
 
   return (
-    <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-lg bg-[#11111b] border border-[#cba6f7]/50">
+    <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-lg bg-[#181818] border border-[#007acc]/50">
       {mode === 'video_note' && (
         <video
           ref={videoPreviewRef}
           autoPlay
           muted
           playsInline
-          className="w-8 h-8 rounded-full object-cover border border-[#cba6f7]"
+          className="w-8 h-8 rounded-full object-cover border border-[#007acc]"
         />
       )}
-      <span className="w-2 h-2 rounded-full bg-[#f38ba8] animate-pulse" />
-      <span className="text-[11px] font-vscode-code text-[#cdd6f4]">
+      <span className="w-2 h-2 rounded-full bg-[#f48771] animate-pulse" />
+      <span className="text-[11px] font-vscode-code text-[#cccccc]">
         {formatDuration(seconds)}
       </span>
 
@@ -175,7 +175,7 @@ export const VoiceVideoRecorder: React.FC<VoiceVideoRecorderProps> = ({ onSendMe
         {waveform.slice(-12).map((h, i) => (
           <span
             key={`bar-${i}`}
-            className="w-0.5 bg-[#cba6f7] rounded-full transition-all"
+            className="w-0.5 bg-[#007acc] rounded-full transition-all"
             style={{ height: `${Math.max(20, h)}%` }}
           />
         ))}
@@ -185,7 +185,7 @@ export const VoiceVideoRecorder: React.FC<VoiceVideoRecorderProps> = ({ onSendMe
         type="button"
         onClick={() => finishRecording(false)}
         title="Cancel Recording"
-        className="p-1 text-[#a6adc8] hover:text-[#f38ba8] cursor-pointer"
+        className="p-1 text-[#9d9d9d] hover:text-[#f48771] cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>
@@ -193,7 +193,7 @@ export const VoiceVideoRecorder: React.FC<VoiceVideoRecorderProps> = ({ onSendMe
         type="button"
         onClick={() => finishRecording(true)}
         title="Send Recording"
-        className="px-2 py-0.5 rounded bg-[#cba6f7] text-[#11111b] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+        className="px-2 py-0.5 rounded bg-[#007acc] text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
       >
         <Square className="w-2.5 h-2.5 fill-current" />
         <Send className="w-3 h-3" />
@@ -256,7 +256,7 @@ export const WaveformAudioPlayer: React.FC<WaveformAudioPlayerProps> = ({
       <button
         type="button"
         onClick={togglePlay}
-        className="w-8 h-8 rounded-full bg-[#cba6f7] text-[#11111b] flex items-center justify-center flex-shrink-0 cursor-pointer hover:brightness-110"
+        className="w-8 h-8 rounded-full bg-[#007acc] text-white flex items-center justify-center flex-shrink-0 cursor-pointer hover:brightness-110"
       >
         {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
       </button>
@@ -269,14 +269,14 @@ export const WaveformAudioPlayer: React.FC<WaveformAudioPlayerProps> = ({
               <span
                 key={`w-${idx}`}
                 className={`flex-1 rounded-full transition-colors ${
-                  filled ? 'bg-[#cba6f7]' : 'bg-[#45475a]'
+                  filled ? 'bg-[#007acc]' : 'bg-[#474747]'
                 }`}
                 style={{ height: `${Math.max(20, Math.min(100, val))}%` }}
               />
             );
           })}
         </div>
-        <div className="flex items-center justify-between text-[10px] font-vscode-code text-[#a6adc8]">
+        <div className="flex items-center justify-between text-[10px] font-vscode-code text-[#9d9d9d]">
           <span>
             Voice Note • {Math.floor(durationSec / 60)}:{(durationSec % 60).toString().padStart(2, '0')}
           </span>
@@ -284,7 +284,7 @@ export const WaveformAudioPlayer: React.FC<WaveformAudioPlayerProps> = ({
             type="button"
             onClick={cycleRate}
             title="Playback Speed"
-            className="px-1.5 py-0.5 rounded bg-[#181825] border border-[#313244] text-[#cba6f7] hover:bg-[#313244] cursor-pointer"
+            className="px-1.5 py-0.5 rounded bg-[#252526] border border-[#3c3c3c] text-[#007acc] hover:bg-[#3c3c3c] cursor-pointer"
           >
             {playbackRate}x
           </button>

@@ -419,6 +419,41 @@ export const dbService = {
     `);
   },
 
+  async getChannelReadReceipts(channelId: string): Promise<Array<{
+    userId: string;
+    username: string;
+    displayName: string;
+    avatarColor: string;
+    avatarUrl: string | null;
+    fileIcon: string;
+    lastReadAt: number;
+  }>> {
+    const rows = await all<{
+      user_id: string;
+      username: string;
+      display_name: string;
+      avatar_color: string;
+      avatar_url: string | null;
+      file_icon: string | null;
+      last_read_at: number | string;
+    }>(sql`
+      SELECT cr.user_id, u.username, u.display_name, u.avatar_color, u.avatar_url, u.file_icon, cr.last_read_at
+      FROM chitabit.channel_reads cr
+      JOIN chitabit.users u ON u.id = cr.user_id
+      WHERE cr.channel_id = ${channelId} AND u.is_bot = FALSE
+      ORDER BY cr.last_read_at DESC
+    `);
+    return rows.map((r) => ({
+      userId: r.user_id,
+      username: r.username,
+      displayName: r.display_name,
+      avatarColor: r.avatar_color,
+      avatarUrl: r.avatar_url,
+      fileIcon: r.file_icon || 'ts',
+      lastReadAt: Number(r.last_read_at),
+    }));
+  },
+
   // Keys match the client's unreadCounts map: channel id for channels, sender id for DMs.
   async getUnreadCounts(userId: string): Promise<Record<string, number>> {
     const counts: Record<string, number> = {};

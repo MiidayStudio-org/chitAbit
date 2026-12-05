@@ -63,24 +63,24 @@ export const DeepSearchModal: React.FC<DeepSearchModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-xl bg-[#181825] border border-[#313244] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+        className="w-full max-w-2xl rounded-xl bg-[#252526] border border-[#3c3c3c] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b border-[#313244] bg-[#11111b] flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#cdd6f4]">
-            <Search className="w-4 h-4 text-[#cba6f7]" />
+        <div className="px-4 py-3 border-b border-[#3c3c3c] bg-[#181818] flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#cccccc]">
+            <Search className="w-4 h-4 text-[#007acc]" />
             <span>Deep Search (Ctrl+Shift+F)</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+            className="p-1 rounded text-[#858585] hover:text-[#cccccc] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={runSearch} className="p-3 border-b border-[#313244] space-y-2.5">
+        <form onSubmit={runSearch} className="p-3 border-b border-[#3c3c3c] space-y-2.5">
           <div className="flex gap-2">
             <input
               type="text"
@@ -88,41 +88,41 @@ export const DeepSearchModal: React.FC<DeepSearchModalProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search keywords, #hashtags, code..."
               autoFocus
-              className="flex-1 px-3 py-1.5 rounded-lg bg-[#11111b] border border-[#313244] text-xs text-[#cdd6f4] outline-none focus:border-[#cba6f7]"
+              className="flex-1 px-3 py-1.5 rounded-lg bg-[#181818] border border-[#3c3c3c] text-xs text-[#cccccc] outline-none focus:border-[#007acc]"
             />
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-lg bg-[#cba6f7] text-[#11111b] text-xs font-semibold cursor-pointer"
+              className="px-4 py-1.5 rounded-lg bg-[#007acc] text-white text-xs font-semibold cursor-pointer"
             >
               {loading ? 'Searching...' : 'Search'}
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <div className="flex items-center gap-1 bg-[#11111b] border border-[#313244] rounded px-2 py-1">
-              <UserIcon className="w-3 h-3 text-[#6c7086]" />
+            <div className="flex items-center gap-1 bg-[#181818] border border-[#3c3c3c] rounded px-2 py-1">
+              <UserIcon className="w-3 h-3 text-[#858585]" />
               <input
                 type="text"
                 value={sender}
                 onChange={(e) => setSender(e.target.value)}
                 placeholder="Sender..."
-                className="w-24 bg-transparent text-[#cdd6f4] outline-none"
+                className="w-24 bg-transparent text-[#cccccc] outline-none"
               />
             </div>
-            <div className="flex items-center gap-1 bg-[#11111b] border border-[#313244] rounded px-2 py-1">
-              <Calendar className="w-3 h-3 text-[#6c7086]" />
+            <div className="flex items-center gap-1 bg-[#181818] border border-[#3c3c3c] rounded px-2 py-1">
+              <Calendar className="w-3 h-3 text-[#858585]" />
               <input
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="bg-transparent text-[#cdd6f4] outline-none"
+                className="bg-transparent text-[#cccccc] outline-none"
               />
-              <span className="text-[#6c7086]">to</span>
+              <span className="text-[#858585]">to</span>
               <input
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="bg-transparent text-[#cdd6f4] outline-none"
+                className="bg-transparent text-[#cccccc] outline-none"
               />
             </div>
           </div>
@@ -143,8 +143,8 @@ export const DeepSearchModal: React.FC<DeepSearchModalProps> = ({
                 onClick={() => setMediaType(f.id)}
                 className={`px-2.5 py-1 rounded text-[11px] font-vscode-code flex items-center gap-1 cursor-pointer ${
                   mediaType === f.id
-                    ? 'bg-[#cba6f7] text-[#11111b] font-semibold'
-                    : 'bg-[#11111b] text-[#a6adc8] hover:bg-[#313244]'
+                    ? 'bg-[#007acc] text-white font-semibold'
+                    : 'bg-[#181818] text-[#9d9d9d] hover:bg-[#3c3c3c]'
                 }`}
               >
                 {f.icon}
@@ -156,7 +156,7 @@ export const DeepSearchModal: React.FC<DeepSearchModalProps> = ({
 
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {results.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[#6c7086]">
+            <div className="py-10 text-center text-xs text-[#858585]">
               {loading ? 'Searching messages...' : 'Run a search to inspect messages across channels & DMs'}
             </div>
           ) : (
@@ -168,17 +168,17 @@ export const DeepSearchModal: React.FC<DeepSearchModalProps> = ({
                   onSelectResult(r);
                   onClose();
                 }}
-                className="w-full p-2.5 rounded-lg bg-[#11111b] hover:bg-[#313244]/70 border border-[#313244] text-left cursor-pointer space-y-1"
+                className="w-full p-2.5 rounded-lg bg-[#181818] hover:bg-[#3c3c3c]/70 border border-[#3c3c3c] text-left cursor-pointer space-y-1"
               >
                 <div className="flex items-center justify-between text-[11px] font-vscode-code">
-                  <span className="text-[#cba6f7]">
+                  <span className="text-[#007acc]">
                     @{r.sender_username} {r.channel_id ? `in #${r.channel_id}` : 'in DM'}
                   </span>
-                  <span className="text-[#6c7086]">
+                  <span className="text-[#858585]">
                     {new Date(Number(r.created_at)).toLocaleString()}
                   </span>
                 </div>
-                <div className="text-xs text-[#cdd6f4] truncate font-vscode-code">
+                <div className="text-xs text-[#cccccc] truncate font-vscode-code">
                   {r.content}
                 </div>
               </button>

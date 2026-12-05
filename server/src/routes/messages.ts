@@ -30,6 +30,17 @@ router.get('/unread', asyncRoute(async (req: Request, res: Response) => {
   res.json({ unreadCounts: await dbService.getUnreadCounts(authUserId(req)) });
 }));
 
+// 2a-bis. Get read receipts for a channel
+router.get('/channel/:channelId/readers', asyncRoute(async (req: Request, res: Response) => {
+  const { channelId } = req.params;
+  if (!(await dbService.getChannelById(channelId))) {
+    res.status(404).json({ error: 'Channel not found' });
+    return;
+  }
+  const readers = await dbService.getChannelReadReceipts(channelId);
+  res.json({ readers });
+}));
+
 // 2b. Mark a chat as read.
 //     Channel: { channelId }   DM: { senderId } (the other person in the DM)
 router.post('/read', asyncRoute(async (req: Request, res: Response) => {
@@ -42,6 +53,8 @@ router.post('/read', asyncRoute(async (req: Request, res: Response) => {
       return;
     }
     await dbService.markChannelRead(me, channelId);
+    const readers = await dbService.getChannelReadReceipts(channelId);
+    io.to(`channel:${channelId}`).emit('channel:read_update', { channelId, readers });
     res.json({ success: true });
     return;
   }

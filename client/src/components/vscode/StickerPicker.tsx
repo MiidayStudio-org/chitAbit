@@ -26,22 +26,22 @@ export interface DevSticker {
 }
 
 export const DEV_STICKERS: DevSticker[] = [
-  { id: 'ship-it', pack: 'Git & Deploy', label: 'SHIP IT', accent: '#a6e3a1' },
-  { id: 'lgtm', pack: 'Git & Deploy', label: 'LGTM', accent: '#cba6f7' },
-  { id: 'merged', pack: 'Git & Deploy', label: 'PR MERGED', accent: '#89b4fa' },
-  { id: 'works-local', pack: 'Bug & Debug', label: 'WORKS ON MY MACHINE', accent: '#f9e2af' },
-  { id: 'bug-squashed', pack: 'Bug & Debug', label: 'BUG SQUASHED', accent: '#a6e3a1' },
-  { id: 'hotfix', pack: 'Bug & Debug', label: 'PROD HOTFIX', accent: '#f38ba8' },
+  { id: 'ship-it', pack: 'Git & Deploy', label: 'SHIP IT', accent: '#89d185' },
+  { id: 'lgtm', pack: 'Git & Deploy', label: 'LGTM', accent: '#007acc' },
+  { id: 'merged', pack: 'Git & Deploy', label: 'PR MERGED', accent: '#3794ff' },
+  { id: 'works-local', pack: 'Bug & Debug', label: 'WORKS ON MY MACHINE', accent: '#cca700' },
+  { id: 'bug-squashed', pack: 'Bug & Debug', label: 'BUG SQUASHED', accent: '#89d185' },
+  { id: 'hotfix', pack: 'Bug & Debug', label: 'PROD HOTFIX', accent: '#f48771' },
   { id: 'caffeine', pack: 'Coffee & Flow', label: 'CAFFEINE++', accent: '#fab387' },
-  { id: 'deep-work', pack: 'Coffee & Flow', label: 'DEEP WORK', accent: '#cba6f7' },
-  { id: 'ai-pair', pack: 'Coffee & Flow', label: 'AI COPILOT', accent: '#89b4fa' },
+  { id: 'deep-work', pack: 'Coffee & Flow', label: 'DEEP WORK', accent: '#007acc' },
+  { id: 'ai-pair', pack: 'Coffee & Flow', label: 'AI COPILOT', accent: '#3794ff' },
 ];
 
 export const ANIMATED_REACTIONS = [
-  { id: 'anim-rocket', label: 'DEPLOY', accent: '#a6e3a1', icon: 'ship-it' },
-  { id: 'anim-fire', label: 'ON FIRE', accent: '#f38ba8', icon: 'hotfix' },
-  { id: 'anim-zap', label: 'FAST', accent: '#f9e2af', icon: 'deep-work' },
-  { id: 'anim-cpu', label: 'BIG BRAIN', accent: '#89b4fa', icon: 'ai-pair' },
+  { id: 'anim-rocket', label: 'DEPLOY', accent: '#89d185', icon: 'ship-it' },
+  { id: 'anim-fire', label: 'ON FIRE', accent: '#f48771', icon: 'hotfix' },
+  { id: 'anim-zap', label: 'FAST', accent: '#cca700', icon: 'deep-work' },
+  { id: 'anim-cpu', label: 'BIG BRAIN', accent: '#3794ff', icon: 'ai-pair' },
 ];
 
 export interface DevGif {
@@ -53,10 +53,10 @@ export interface DevGif {
 }
 
 const DEV_GIFS: DevGif[] = [
-  { id: 'gif-deploy', title: 'Deploying to Prod', tags: ['deploy', 'prod', 'ship', 'ci'], accent: '#a6e3a1', subtitle: 'git push --force-with-lease' },
-  { id: 'gif-bug', title: 'Fixing 1 Bug -> 99 Bugs', tags: ['bug', 'debug', 'error'], accent: '#f38ba8', subtitle: '99 little bugs in the code...' },
-  { id: 'gif-coffee', title: 'Compiling...', tags: ['compile', 'coffee', 'wait', 'build'], accent: '#f9e2af', subtitle: 'cargo build --release' },
-  { id: 'gif-merge', title: 'Clean Merge!', tags: ['merge', 'pr', 'git', 'lgtm'], accent: '#89b4fa', subtitle: '0 conflicts found' },
+  { id: 'gif-deploy', title: 'Deploying to Prod', tags: ['deploy', 'prod', 'ship', 'ci'], accent: '#89d185', subtitle: 'git push --force-with-lease' },
+  { id: 'gif-bug', title: 'Fixing 1 Bug -> 99 Bugs', tags: ['bug', 'debug', 'error'], accent: '#f48771', subtitle: '99 little bugs in the code...' },
+  { id: 'gif-coffee', title: 'Compiling...', tags: ['compile', 'coffee', 'wait', 'build'], accent: '#cca700', subtitle: 'cargo build --release' },
+  { id: 'gif-merge', title: 'Clean Merge!', tags: ['merge', 'pr', 'git', 'lgtm'], accent: '#3794ff', subtitle: '0 conflicts found' },
 ];
 
 export const STICKER_PREFIX = '__STICKER__:';
@@ -102,9 +102,9 @@ export const StickerBubbleCard: React.FC<{ stickerId: string }> = ({ stickerId }
     const custom = customList.find((s) => s.id === stickerId);
     if (custom?.customDataUrl) {
       return (
-        <div className="inline-flex flex-col items-center p-2 rounded-xl bg-[#11111b] border border-[#cba6f7]/40">
+        <div className="inline-flex flex-col items-center p-2 rounded-xl bg-[#181818] border border-[#007acc]/40">
           <img src={custom.customDataUrl} alt={custom.label} className="w-24 h-24 object-contain rounded-lg" />
-          <span className="text-[10px] font-vscode-code text-[#cba6f7] mt-1">{custom.label}</span>
+          <span className="text-[10px] font-vscode-code text-[#007acc] mt-1">{custom.label}</span>
         </div>
       );
     }
@@ -114,17 +114,17 @@ export const StickerBubbleCard: React.FC<{ stickerId: string }> = ({ stickerId }
   if (gif) {
     return (
       <div
-        className="inline-flex flex-col justify-between w-52 p-3 rounded-xl bg-[#11111b] border border-[#313244] shadow-md select-none"
+        className="inline-flex flex-col justify-between w-52 p-3 rounded-xl bg-[#181818] border border-[#3c3c3c] shadow-md select-none"
         style={{ borderColor: `${gif.accent}66` }}
       >
-        <div className="flex items-center justify-between text-[10px] font-vscode-code text-[#6c7086]">
+        <div className="flex items-center justify-between text-[10px] font-vscode-code text-[#858585]">
           <span>GIF</span>
           <span style={{ color: gif.accent }}>LIVE</span>
         </div>
         <div className="py-2 text-xs font-bold" style={{ color: gif.accent }}>
           {gif.title}
         </div>
-        <div className="text-[10px] font-vscode-code text-[#a6adc8] truncate bg-[#181825] px-2 py-1 rounded">
+        <div className="text-[10px] font-vscode-code text-[#9d9d9d] truncate bg-[#252526] px-2 py-1 rounded">
           {gif.subtitle}
         </div>
       </div>
@@ -135,7 +135,7 @@ export const StickerBubbleCard: React.FC<{ stickerId: string }> = ({ stickerId }
   if (anim) {
     return (
       <div
-        className="inline-flex flex-col items-center justify-center px-5 py-3.5 rounded-xl bg-[#11111b] border shadow-md select-none"
+        className="inline-flex flex-col items-center justify-center px-5 py-3.5 rounded-xl bg-[#181818] border shadow-md select-none"
         style={{ borderColor: `${anim.accent}66` }}
       >
         <div className="mb-1.5 animate-bounce" style={{ color: anim.accent }}>
@@ -151,7 +151,7 @@ export const StickerBubbleCard: React.FC<{ stickerId: string }> = ({ stickerId }
   const sticker = DEV_STICKERS.find((s) => s.id === stickerId) || DEV_STICKERS[0];
   return (
     <div
-      className="inline-flex flex-col items-center justify-center px-5 py-3.5 rounded-xl bg-[#11111b] border border-[#313244] shadow-md select-none"
+      className="inline-flex flex-col items-center justify-center px-5 py-3.5 rounded-xl bg-[#181818] border border-[#3c3c3c] shadow-md select-none"
       style={{ borderColor: `${sticker.accent}55` }}
     >
       <div className="mb-1.5 animate-pulse" style={{ color: sticker.accent }}>
@@ -196,7 +196,7 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
         id: `custom:${Date.now()}`,
         pack: 'Custom',
         label: file.name.replace(/\.[^/.]+$/, '').slice(0, 14),
-        accent: '#cba6f7',
+        accent: '#007acc',
         customDataUrl: dataUrl,
       };
       const next = [...customStickers, newSticker];
@@ -218,7 +218,7 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
   });
 
   return (
-    <div className="absolute bottom-full right-0 mb-2 w-80 rounded-xl bg-[#181825] border border-[#313244] shadow-2xl p-3 z-50">
+    <div className="absolute bottom-full right-0 mb-2 w-80 rounded-xl bg-[#252526] border border-[#3c3c3c] shadow-2xl p-3 z-50">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1">
           {(
@@ -235,8 +235,8 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
               onClick={() => setDrawerTab(t.id)}
               className={`px-2 py-1 rounded text-[10px] font-vscode-code flex items-center gap-1 cursor-pointer ${
                 drawerTab === t.id
-                  ? 'bg-[#cba6f7] text-[#11111b] font-semibold'
-                  : 'text-[#a6adc8] hover:bg-[#313244]'
+                  ? 'bg-[#007acc] text-white font-semibold'
+                  : 'text-[#9d9d9d] hover:bg-[#3c3c3c]'
               }`}
             >
               {t.icon}
@@ -247,7 +247,7 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="text-[11px] text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+          className="text-[11px] text-[#858585] hover:text-[#cccccc] cursor-pointer"
         >
           ESC
         </button>
@@ -263,8 +263,8 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
                 onClick={() => setActivePack(pack)}
                 className={`px-2 py-1 rounded text-[10px] font-vscode-ui whitespace-nowrap cursor-pointer ${
                   activePack === pack
-                    ? 'bg-[#313244] text-[#cba6f7] font-semibold'
-                    : 'bg-[#11111b] text-[#a6adc8] hover:bg-[#313244]/50'
+                    ? 'bg-[#3c3c3c] text-[#007acc] font-semibold'
+                    : 'bg-[#181818] text-[#9d9d9d] hover:bg-[#3c3c3c]/50'
                 }`}
               >
                 {pack}
@@ -281,12 +281,12 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
                   onSelectSticker(`${STICKER_PREFIX}${sticker.id}`);
                   onClose();
                 }}
-                className="flex flex-col items-center justify-center p-2.5 rounded-lg bg-[#11111b] border border-[#313244] hover:border-[#cba6f7]/60 cursor-pointer transition-colors"
+                className="flex flex-col items-center justify-center p-2.5 rounded-lg bg-[#181818] border border-[#3c3c3c] hover:border-[#007acc]/60 cursor-pointer transition-colors"
               >
                 <div className="mb-1" style={{ color: sticker.accent }}>
                   {renderStickerIcon(sticker.id, 'w-6 h-6')}
                 </div>
-                <span className="text-[9px] font-vscode-code text-[#cdd6f4] truncate w-full text-center">
+                <span className="text-[9px] font-vscode-code text-[#cccccc] truncate w-full text-center">
                   {sticker.label}
                 </span>
               </button>
@@ -305,12 +305,12 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
                 onSelectSticker(`${STICKER_PREFIX}${anim.id}`);
                 onClose();
               }}
-              className="flex flex-col items-center justify-center p-3 rounded-lg bg-[#11111b] border border-[#313244] hover:border-[#cba6f7]/60 cursor-pointer"
+              className="flex flex-col items-center justify-center p-3 rounded-lg bg-[#181818] border border-[#3c3c3c] hover:border-[#007acc]/60 cursor-pointer"
             >
               <div className="mb-1 animate-bounce" style={{ color: anim.accent }}>
                 {renderStickerIcon(anim.icon, 'w-7 h-7')}
               </div>
-              <span className="text-[10px] font-vscode-code text-[#cdd6f4]">{anim.label}</span>
+              <span className="text-[10px] font-vscode-code text-[#cccccc]">{anim.label}</span>
             </button>
           ))}
         </div>
@@ -319,13 +319,13 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
       {drawerTab === 'gifs' && (
         <div className="space-y-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#6c7086] absolute left-2.5 top-2" />
+            <Search className="w-3.5 h-3.5 text-[#858585] absolute left-2.5 top-2" />
             <input
               type="text"
               value={gifQuery}
               onChange={(e) => setGifQuery(e.target.value)}
               placeholder="Search dev GIFs..."
-              className="w-full pl-8 pr-2 py-1.5 rounded bg-[#11111b] border border-[#313244] text-[11px] text-[#cdd6f4] outline-none focus:border-[#cba6f7]"
+              className="w-full pl-8 pr-2 py-1.5 rounded bg-[#181818] border border-[#3c3c3c] text-[11px] text-[#cccccc] outline-none focus:border-[#007acc]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto">
@@ -337,12 +337,12 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
                   onSelectSticker(`${STICKER_PREFIX}${g.id}`);
                   onClose();
                 }}
-                className="p-2 rounded-lg bg-[#11111b] border border-[#313244] hover:border-[#cba6f7] text-left cursor-pointer"
+                className="p-2 rounded-lg bg-[#181818] border border-[#3c3c3c] hover:border-[#007acc] text-left cursor-pointer"
               >
                 <div className="text-[11px] font-semibold truncate" style={{ color: g.accent }}>
                   {g.title}
                 </div>
-                <div className="text-[9px] font-vscode-code text-[#6c7086] truncate mt-0.5">
+                <div className="text-[9px] font-vscode-code text-[#858585] truncate mt-0.5">
                   {g.subtitle}
                 </div>
               </button>
@@ -363,7 +363,7 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
           <button
             type="button"
             onClick={() => uploadRef.current?.click()}
-            className="w-full py-2 rounded-lg border border-dashed border-[#cba6f7]/50 text-xs text-[#cba6f7] hover:bg-[#cba6f7]/10 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2 rounded-lg border border-dashed border-[#007acc]/50 text-xs text-[#007acc] hover:bg-[#007acc]/10 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>Upload Custom Sticker (PNG/WebP/GIF)</span>
@@ -377,12 +377,12 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({
                   onSelectSticker(`${STICKER_PREFIX}${s.id}`);
                   onClose();
                 }}
-                className="p-1.5 rounded-lg bg-[#11111b] border border-[#313244] hover:border-[#cba6f7] flex flex-col items-center cursor-pointer"
+                className="p-1.5 rounded-lg bg-[#181818] border border-[#3c3c3c] hover:border-[#007acc] flex flex-col items-center cursor-pointer"
               >
                 {s.customDataUrl && (
                   <img src={s.customDataUrl} alt={s.label} className="w-12 h-12 object-contain rounded" />
                 )}
-                <span className="text-[9px] font-vscode-code text-[#a6adc8] truncate w-full text-center mt-0.5">
+                <span className="text-[9px] font-vscode-code text-[#9d9d9d] truncate w-full text-center mt-0.5">
                   {s.label}
                 </span>
               </button>

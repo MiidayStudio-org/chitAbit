@@ -97,7 +97,7 @@ export const ActivityBar: React.FC<ActivityBarProps> = ({
           )}
           <Users className="w-5 h-5" />
           {friendRequestsCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 bg-[#cba6f7] text-[#11111b] font-extrabold text-[9px] rounded-full flex items-center justify-center shadow-md animate-pulse">
+            <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 bg-[#007acc] text-white font-extrabold text-[9px] rounded-full flex items-center justify-center shadow-md animate-pulse">
               {friendRequestsCount > 99 ? '99+' : friendRequestsCount}
             </span>
           )}

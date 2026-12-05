@@ -198,7 +198,14 @@ export function registerChatHandlers(io: Server) {
       // Join every channel room (not only the open one) so messages in other
       // channels still reach the client and its unread badges update live.
       await socket.join([...channels.map(({ id }) => `channel:${id}`), `user:${user.id}`]);
-      if (!previous) await dbService.markChannelRead(user.id, initialChannel);
+      if (!previous) {
+        await dbService.markChannelRead(user.id, initialChannel);
+        const readers = await dbService.getChannelReadReceipts(initialChannel);
+        io.to(`channel:${initialChannel}`).emit('channel:read_update', {
+          channelId: initialChannel,
+          readers,
+        });
+      }
       if (!socket.connected) return;
 
       const channelDrafts = Array.from(activeDrafts.values()).filter(
@@ -225,6 +232,11 @@ export function registerChatHandlers(io: Server) {
       socket.data.user.channelId = data.channelId;
       socket.data.user.dmRecipientId = null;
       await dbService.markChannelRead(me.userId, data.channelId);
+      const readers = await dbService.getChannelReadReceipts(data.channelId);
+      io.to(`channel:${data.channelId}`).emit('channel:read_update', {
+        channelId: data.channelId,
+        readers,
+      });
 
       const channelDrafts = Array.from(activeDrafts.values()).filter(
         (d) => d.channelId === data.channelId && d.senderId !== me.userId
@@ -290,6 +302,11 @@ export function registerChatHandlers(io: Server) {
       if (!isId(data.channelId) || !(await dbService.getChannelById(data.channelId))) return;
       if (!socket.connected) return;
       await dbService.markChannelRead(me.userId, data.channelId);
+      const readers = await dbService.getChannelReadReceipts(data.channelId);
+      io.to(`channel:${data.channelId}`).emit('channel:read_update', {
+        channelId: data.channelId,
+        readers,
+      });
     });
 
     // 6. Edit Message (only your own)
@@ -592,6 +609,18 @@ export async function sendChatMessage(
     return;
   }
 
+  if (
+    target.dmRecipientId &&
+    target.dmRecipientId !== 'devbot' &&
+    target.dmRecipientId !== sender.id
+  ) {
+    const allowed = await dbService.isFriend(sender.id, target.dmRecipientId);
+    if (!allowed) {
+      notify('error', 'Send a friend request first. You can message after they accept.');
+      return;
+    }
+  }
+
   const rawContent = typeof data.content === 'string' ? data.content : '';
   if (rawContent.length > MAX_MESSAGE_LENGTH) {
     notify('error', `Message is too long (max ${MAX_MESSAGE_LENGTH} characters)`);
@@ -696,7 +725,7 @@ export async function sendChatMessage(
   clearUserDraft(io, sender.id, target.channelId, target.dmRecipientId);
   emitToMessageAudience(io, message, 'message:new', message);
   if (target.channelId) {
-    void markChannelReadForViewers(target.channelId, message.created_at).catch(() => {
+    void markChannelReadForViewers(target.channelId, message.created_at, io).catch(() => {
       console.error('[Socket] Could not update channel read state');
     });
   }
@@ -800,12 +829,16 @@ async function handleDevBotResponse(params: {
 
 // Anyone who has this channel open right now has seen the new message,
 // so it should not count as unread for them.
-async function markChannelReadForViewers(channelId: string, at: number) {
+async function markChannelReadForViewers(channelId: string, at: number, io?: Server) {
   const viewers = new Set<string>();
   for (const u of onlineUsers.values()) {
     if (u.channelId === channelId) viewers.add(u.userId);
   }
   await dbService.markChannelReadForUsers([...viewers], channelId, at);
+  if (io && viewers.size > 0) {
+    const readers = await dbService.getChannelReadReceipts(channelId);
+    io.to(`channel:${channelId}`).emit('channel:read_update', { channelId, readers });
+  }
 }
 
 // True if any of the user's open tabs/sockets has this DM open right now

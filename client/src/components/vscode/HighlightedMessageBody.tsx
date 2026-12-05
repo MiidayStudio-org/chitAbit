@@ -34,8 +34,8 @@ const SpoilerToken: React.FC<{ text: string }> = ({ text }) => {
       title={revealed ? 'Click to hide spoiler' : 'Click to reveal spoiler'}
       className={`px-1 rounded cursor-pointer transition-all select-none ${
         revealed
-          ? 'bg-[#313244]/70 text-[#cdd6f4]'
-          : 'bg-[#45475a] text-transparent blur-[4px] hover:blur-[2px]'
+          ? 'bg-[#3c3c3c]/70 text-[#cccccc]'
+          : 'bg-[#474747] text-transparent blur-[4px] hover:blur-[2px]'
       }`}
     >
       {text}
@@ -97,7 +97,7 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
         }
         return (
           <code
-            className="px-1.5 py-0.5 rounded bg-[#11111b] border border-[#313244] text-[#cba6f7] font-vscode-code text-[12px]"
+            className="px-1.5 py-0.5 rounded bg-[#181818] border border-[#3c3c3c] text-[#007acc] font-vscode-code text-[12px]"
             {...props}
           >
             {children}
@@ -118,7 +118,7 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
                 e.stopPropagation();
                 onHashtagClick?.(`#${tag}`);
               }}
-              className="text-[#cba6f7] hover:underline font-vscode-code cursor-pointer"
+              className="text-[#007acc] hover:underline font-vscode-code cursor-pointer"
             >
               #{tag}
             </button>
@@ -129,7 +129,7 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
             href={href}
             target="_blank"
             rel="noreferrer"
-            className="text-[#89b4fa] hover:underline"
+            className="text-[#3794ff] hover:underline"
           >
             {children}
           </a>
@@ -139,13 +139,13 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
         return <p className="my-0.5 leading-relaxed">{children}</p>;
       },
       h1({ children }) {
-        return <h1 className="text-base font-bold text-[#cdd6f4] mt-1 mb-0.5">{children}</h1>;
+        return <h1 className="text-base font-bold text-[#cccccc] mt-1 mb-0.5">{children}</h1>;
       },
       h2({ children }) {
-        return <h2 className="text-[15px] font-bold text-[#cdd6f4] mt-1 mb-0.5">{children}</h2>;
+        return <h2 className="text-[15px] font-bold text-[#cccccc] mt-1 mb-0.5">{children}</h2>;
       },
       h3({ children }) {
-        return <h3 className="text-[14px] font-semibold text-[#cdd6f4] mt-1 mb-0.5">{children}</h3>;
+        return <h3 className="text-[14px] font-semibold text-[#cccccc] mt-1 mb-0.5">{children}</h3>;
       },
       ul({ children }) {
         return <ul className="list-disc list-inside my-1 space-y-0.5">{children}</ul>;
@@ -155,7 +155,7 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
       },
       blockquote({ children }) {
         return (
-          <blockquote className="border-l-2 border-[#cba6f7] pl-2.5 my-1 text-[#a6adc8] italic">
+          <blockquote className="border-l-2 border-[#007acc] pl-2.5 my-1 text-[#9d9d9d] italic">
             {children}
           </blockquote>
         );
@@ -168,12 +168,12 @@ export const HighlightedMessageBody: React.FC<HighlightedMessageBodyProps> = ({
   );
 
   return (
-    <div className="text-[13px] leading-relaxed break-words text-[#cdd6f4] font-vscode-ui">
+    <div className="text-[13px] leading-relaxed break-words text-[#cccccc] font-vscode-ui">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
         {processedContent}
       </ReactMarkdown>
       {isDraft && (
-        <span className="inline-block w-1.5 h-3.5 bg-[#cba6f7] animate-pulse align-middle ml-0.5" />
+        <span className="inline-block w-1.5 h-3.5 bg-[#007acc] animate-pulse align-middle ml-0.5" />
       )}
     </div>
   );

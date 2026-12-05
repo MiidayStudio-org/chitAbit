@@ -39,6 +39,16 @@ import {
 
 export type WallpaperMode = 'dots' | 'grid' | 'void';
 
+export interface ChannelReader {
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarColor: string;
+  avatarUrl?: string | null;
+  fileIcon?: string;
+  lastReadAt: number;
+}
+
 export interface EditorMessageFeedProps {
   activeChat: ActiveChat | null;
   messages: Message[];
@@ -65,6 +75,7 @@ export interface EditorMessageFeedProps {
   onOpenMediaLightbox?: (item: { url: string; name: string; kind: 'image' | 'video' }) => void;
   onHashtagClick?: (hashtag: string) => void;
   socket?: Socket | null;
+  channelReaders?: ChannelReader[];
   onToggleReaction: (messageId: string, emoji: string) => void;
   onAskBot?: (query: string) => void;
   onReply?: (message: Message) => void;
@@ -174,6 +185,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
   onOpenMediaLightbox,
   onHashtagClick,
   socket,
+  channelReaders = [],
   onToggleReaction,
   onAskBot,
   onReply,
@@ -186,6 +198,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
   const feedScrollRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [openReadersMsgId, setOpenReadersMsgId] = useState<string | null>(null);
   const [selectionQuote, setSelectionQuote] = useState<{
     x: number;
     y: number;
@@ -207,6 +220,13 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
     }
   });
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+
+  useEffect(() => {
+    if (!openReadersMsgId) return;
+    const close = () => setOpenReadersMsgId(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [openReadersMsgId]);
 
   const toggleBookmark = (msgId: string) => {
     setBookmarkedIds((prev) => {
@@ -338,7 +358,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
       : {};
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#1e1e2e] relative" style={wallpaperStyle}>
+    <div className="flex-1 flex overflow-hidden bg-[#1e1e1e] relative" style={wallpaperStyle}>
       <div
         ref={feedScrollRef}
         onScroll={handleScroll}
@@ -504,12 +524,12 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                   }}
                   className={`relative max-w-[82%] sm:max-w-[70%] px-3.5 py-2.5 shadow-md transition-all ${bubbleRadiusClass} ${
                     isMe
-                      ? 'bg-[#2a223d] border border-[#cba6f7]/30 text-[#cdd6f4]'
-                      : 'bg-[#181825] border border-[#313244] text-[#cdd6f4]'
+                      ? 'bg-[#2a223d] border border-[#007acc]/30 text-[#cccccc]'
+                      : 'bg-[#252526] border border-[#3c3c3c] text-[#cccccc]'
                   } ${
-                    isHighlighted ? 'ring-2 ring-[#cba6f7]' : ''
+                    isHighlighted ? 'ring-2 ring-[#007acc]' : ''
                   } ${
-                    pinnedMessageIds?.has(msg.id) || isBookmarked ? 'border-[#f9e2af]/60' : ''
+                    pinnedMessageIds?.has(msg.id) || isBookmarked ? 'border-[#cca700]/60' : ''
                   }`}
                 >
                   {/* Floating Action Pill on Hover */}
@@ -583,8 +603,8 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                           onClick={() => onTogglePin(msg)}
                           className={`p-1.5 rounded-lg hover:bg-white/[0.06] cursor-pointer ${
                             pinnedMessageIds?.has(msg.id)
-                              ? 'text-[#cba6f7]'
-                              : 'text-[#8B919E] hover:text-[#cba6f7]'
+                              ? 'text-[#007acc]'
+                              : 'text-[#8B919E] hover:text-[#007acc]'
                           }`}
                         >
                           <Pin className="w-3.5 h-3.5" />
@@ -640,7 +660,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                         type="button"
                         onClick={() => openProfileForMsg(msg, false)}
                         className={`text-[12px] font-semibold font-vscode-code hover:underline cursor-pointer ${
-                          msg.sender_is_bot ? 'text-[#89b4fa]' : 'text-[#cba6f7]'
+                          msg.sender_is_bot ? 'text-[#3794ff]' : 'text-[#007acc]'
                         }`}
                       >
                         @{msg.sender_username}
@@ -659,7 +679,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                       type="button"
                       onClick={() => scrollToReplyTarget(replyQuote!, msg.reply_to?.id)}
                       title="Jump to original message"
-                      className="w-full text-left mb-1.5 pl-2.5 py-1 pr-2 rounded-lg bg-[#11111b]/60 hover:bg-[#11111b]/90 border-l-2 border-[#cba6f7] text-[12px] text-[#a6adc8] truncate cursor-pointer transition-colors block"
+                      className="w-full text-left mb-1.5 pl-2.5 py-1 pr-2 rounded-lg bg-[#181818]/60 hover:bg-[#181818]/90 border-l-2 border-[#007acc] text-[12px] text-[#9d9d9d] truncate cursor-pointer transition-colors block"
                     >
                       {replyQuote}
                     </button>
@@ -679,7 +699,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                       return (
                         <div>
                           {isSilent && (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-[#6c7086] mb-1 font-vscode-code">
+                            <span className="inline-flex items-center gap-1 text-[10px] text-[#858585] mb-1 font-vscode-code">
                               <BellOff className="w-2.5 h-2.5" /> silent
                             </span>
                           )}
@@ -710,14 +730,14 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                       const durationSec = Number(cleanText.split(':')[1]) || 0;
                       return (
                         <div className="flex flex-col items-start gap-1">
-                          <div className="relative w-44 h-44 rounded-full overflow-hidden border-2 border-[#cba6f7]/60 bg-[#11111b]">
+                          <div className="relative w-44 h-44 rounded-full overflow-hidden border-2 border-[#007acc]/60 bg-[#181818]">
                             <video
                               src={resolveUploadUrl(msg.attachment_url)}
                               controls
                               playsInline
                               className="w-full h-full object-cover"
                             />
-                            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#11111b]/80 text-[10px] font-vscode-code text-[#cdd6f4]">
+                            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#181818]/80 text-[10px] font-vscode-code text-[#cccccc]">
                               {durationSec}s
                             </span>
                           </div>
@@ -761,9 +781,9 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                         }}
                       >
                         {(isSilent || isE2ee || isForwarded) && (
-                          <div className="flex items-center gap-2 mb-1 text-[10px] text-[#6c7086]">
+                          <div className="flex items-center gap-2 mb-1 text-[10px] text-[#858585]">
                             {isForwarded && (
-                              <span className="inline-flex items-center gap-1 text-[#89b4fa]">
+                              <span className="inline-flex items-center gap-1 text-[#3794ff]">
                                 <Forward className="w-2.5 h-2.5" /> Forwarded from {fwdLabel}
                               </span>
                             )}
@@ -773,7 +793,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                               </span>
                             )}
                             {isE2ee && (
-                              <span className="inline-flex items-center gap-1 text-[#a6e3a1]">
+                              <span className="inline-flex items-center gap-1 text-[#89d185]">
                                 <Lock className="w-2.5 h-2.5" /> E2EE
                               </span>
                             )}
@@ -835,9 +855,9 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                               window.open(url, '_blank');
                             }
                           }}
-                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/30 border border-white/10 hover:border-[#cba6f7]/60 text-xs text-[#E5E7EB] cursor-pointer"
+                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/30 border border-white/10 hover:border-[#007acc]/60 text-xs text-[#E5E7EB] cursor-pointer"
                         >
-                          <File className="w-3.5 h-3.5 text-[#cba6f7]" />
+                          <File className="w-3.5 h-3.5 text-[#007acc]" />
                           <span className="truncate max-w-[180px]">{msg.attachment_name || 'Video'} (Play / PiP)</span>
                         </button>
                       ) : (
@@ -900,22 +920,136 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                         <span className="text-[10px] text-[#6B7280] font-mono">
                           {formatTime(msg.created_at)}
                         </span>
-                        {isMe && !isDeleted && (
-                          <span>
-                            {msg.status === 'pending' ? (
-                              <Check className="w-3 h-3 text-[#6c7086]" />
-                            ) : msg.read_at || activeChat?.type === 'channel' || activeChat?.id === currentUser?.id ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-[#a6e3a1]" />
-                            ) : (
-                              <Check className="w-3.5 h-3.5 text-[#a6e3a1]" />
-                            )}
-                          </span>
-                        )}
+                        {isMe && !isDeleted && (() => {
+                          const isChannel = activeChat?.type === 'channel';
+                          const isSavedSelf = activeChat?.id === currentUser?.id;
+                          const isReadByOthers = isChannel
+                            ? channelReaders.some(
+                                (r) => r.userId !== currentUser?.id && r.lastReadAt >= msg.created_at
+                              )
+                            : isSavedSelf
+                            ? false
+                            : Boolean(msg.read_at);
+
+                          return (
+                            <span>
+                              {msg.status === 'pending' ? (
+                                <Check className="w-3 h-3 text-[#858585]" />
+                              ) : isReadByOthers ? (
+                                <CheckCheck className="w-3.5 h-3.5 text-[#89d185]" />
+                              ) : (
+                                <Check className="w-3 h-3 text-[#858585]" />
+                              )}
+                            </span>
+                          );
+                        })()}
                       </>
                     )}
                   </div>
                 </div>
               </div>
+
+              {/* Channel Read-Receipt Profile Circles (4 circles + '+' popup) */}
+              {activeChat?.type === 'channel' && !isDeleted && (() => {
+                const msgReaders = channelReaders.filter(
+                  (r) => r.userId !== msg.sender_id && r.lastReadAt >= msg.created_at
+                );
+                if (msgReaders.length === 0) return null;
+                const visibleReaders = msgReaders.slice(0, 4);
+                const extraCount = msgReaders.length - 4;
+                const isPopupOpen = openReadersMsgId === msg.id;
+
+                return (
+                  <div
+                    className={`relative flex items-center mt-1 ${
+                      isMe ? 'justify-end pr-1' : 'justify-start pl-10'
+                    }`}
+                  >
+                    <div className="flex items-center -space-x-1">
+                      {visibleReaders.map((reader) => (
+                        <div
+                          key={`${msg.id}-reader-${reader.userId}`}
+                          title={`Read by @${reader.username}`}
+                          className="w-4 h-4 rounded-full border border-[#1e1e1e] overflow-hidden flex items-center justify-center text-[8px] font-bold text-white flex-shrink-0"
+                          style={{ backgroundColor: reader.avatarColor || '#007acc' }}
+                        >
+                          {reader.avatarUrl ? (
+                            <img
+                              src={resolveUploadUrl(reader.avatarUrl)}
+                              alt={reader.username}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span>{reader.username.slice(0, 1).toUpperCase()}</span>
+                          )}
+                        </div>
+                      ))}
+
+                      {extraCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenReadersMsgId((prev) => (prev === msg.id ? null : msg.id));
+                          }}
+                          title={`${extraCount} more read`}
+                          className="w-4 h-4 rounded-full bg-[#3c3c3c] hover:bg-[#007acc] border border-[#1e1e1e] text-[9px] font-bold text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          +
+                        </button>
+                      )}
+                    </div>
+
+                    {isPopupOpen && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className={`absolute top-5 z-50 w-52 rounded-lg bg-[#252526] border border-[#3c3c3c] shadow-2xl p-2 space-y-1 ${
+                          isMe ? 'right-0' : 'left-10'
+                        }`}
+                      >
+                        <div className="px-1.5 py-0.5 text-[10px] font-vscode-code uppercase tracking-wider text-[#858585] border-b border-[#3c3c3c] flex items-center justify-between">
+                          <span>Read by ({msgReaders.length})</span>
+                          <button
+                            type="button"
+                            onClick={() => setOpenReadersMsgId(null)}
+                            className="text-[#858585] hover:text-white cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        </div>
+                        <div className="max-h-40 overflow-y-auto space-y-1">
+                          {msgReaders.map((reader) => (
+                            <div
+                              key={`${msg.id}-popup-${reader.userId}`}
+                              className="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-[#3c3c3c]/50"
+                            >
+                              <div
+                                className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center text-[9px] font-bold text-white flex-shrink-0"
+                                style={{ backgroundColor: reader.avatarColor || '#007acc' }}
+                              >
+                                {reader.avatarUrl ? (
+                                  <img
+                                    src={resolveUploadUrl(reader.avatarUrl)}
+                                    alt={reader.username}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span>{reader.username.slice(0, 1).toUpperCase()}</span>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[11px] font-vscode-code text-[#cccccc] truncate">
+                                  @{reader.username}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </React.Fragment>
           );
         })}
@@ -962,7 +1096,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
         <div
           style={{ top: contextMenu.y, left: contextMenu.x }}
           onClick={(e) => e.stopPropagation()}
-          className="fixed z-50 w-48 bg-[#181825] border border-[#313244] rounded-xl shadow-2xl py-1.5 text-xs text-[#cdd6f4] select-none"
+          className="fixed z-50 w-48 bg-[#252526] border border-[#3c3c3c] rounded-xl shadow-2xl py-1.5 text-xs text-[#cccccc] select-none"
         >
           {onReply && (
             <button
@@ -971,9 +1105,9 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                 onReply(contextMenu.msg);
                 setContextMenu(null);
               }}
-              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+              className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c]/70 flex items-center gap-2.5 cursor-pointer"
             >
-              <Reply className="w-3.5 h-3.5 text-[#cba6f7]" />
+              <Reply className="w-3.5 h-3.5 text-[#007acc]" />
               <span>Reply</span>
             </button>
           )}
@@ -984,9 +1118,9 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                 onTogglePin(contextMenu.msg);
                 setContextMenu(null);
               }}
-              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+              className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c]/70 flex items-center gap-2.5 cursor-pointer"
             >
-              <Pin className="w-3.5 h-3.5 text-[#f9e2af]" />
+              <Pin className="w-3.5 h-3.5 text-[#cca700]" />
               <span>
                 {pinnedMessageIds?.has(contextMenu.msg.id) ? 'Unpin Message' : 'Pin to Top'}
               </span>
@@ -999,9 +1133,9 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                 onForward(contextMenu.msg);
                 setContextMenu(null);
               }}
-              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+              className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c]/70 flex items-center gap-2.5 cursor-pointer"
             >
-              <Forward className="w-3.5 h-3.5 text-[#89b4fa]" />
+              <Forward className="w-3.5 h-3.5 text-[#3794ff]" />
               <span>Forward</span>
             </button>
           )}
@@ -1011,9 +1145,9 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
               handleCopyMessage(contextMenu.msg.id, contextMenu.actualBody);
               setContextMenu(null);
             }}
-            className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c]/70 flex items-center gap-2.5 cursor-pointer"
           >
-            <Copy className="w-3.5 h-3.5 text-[#a6adc8]" />
+            <Copy className="w-3.5 h-3.5 text-[#9d9d9d]" />
             <span>Copy Text</span>
           </button>
           {onRequestDeleteModal && (
@@ -1023,7 +1157,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                 onRequestDeleteModal(contextMenu.msg);
                 setContextMenu(null);
               }}
-              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 text-[#f38ba8] flex items-center gap-2.5 cursor-pointer"
+              className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c]/70 text-[#f48771] flex items-center gap-2.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete...</span>
@@ -1031,16 +1165,16 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
           )}
           {contextMenu.msg.sender_id === currentUser?.id && (
             <>
-              <div className="my-1 h-px bg-[#313244]" />
+              <div className="my-1 h-px bg-[#3c3c3c]" />
               <button
                 type="button"
                 onClick={() => {
                   onEdit(contextMenu.msg.id, contextMenu.msg.content);
                   setContextMenu(null);
                 }}
-                className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 flex items-center gap-2.5 cursor-pointer"
+                className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c]/70 flex items-center gap-2.5 cursor-pointer"
               >
-                <Edit2 className="w-3.5 h-3.5 text-[#89b4fa]" />
+                <Edit2 className="w-3.5 h-3.5 text-[#3794ff]" />
                 <span>Edit</span>
               </button>
               <button
@@ -1049,7 +1183,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                   onDelete(contextMenu.msg.id);
                   setContextMenu(null);
                 }}
-                className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 text-[#f38ba8] flex items-center gap-2.5 cursor-pointer"
+                className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c]/70 text-[#f48771] flex items-center gap-2.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete for everyone</span>
@@ -1063,7 +1197,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                 onDeleteForMe(contextMenu.msg.id);
                 setContextMenu(null);
               }}
-              className="w-full px-3 py-2 text-left hover:bg-[#313244]/70 text-[#f38ba8]/80 flex items-center gap-2.5 cursor-pointer"
+              className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c]/70 text-[#f48771]/80 flex items-center gap-2.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete for me</span>
@@ -1081,7 +1215,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
             window.getSelection()?.removeAllRanges();
           }}
           style={{ left: Math.max(16, selectionQuote.x), top: Math.max(16, selectionQuote.y) }}
-          className="fixed z-50 px-2.5 py-1 rounded-lg bg-[#cba6f7] text-[#11111b] text-xs font-semibold shadow-xl flex items-center gap-1 cursor-pointer hover:brightness-110"
+          className="fixed z-50 px-2.5 py-1 rounded-lg bg-[#007acc] text-white text-xs font-semibold shadow-xl flex items-center gap-1 cursor-pointer hover:brightness-110"
         >
           <Quote className="w-3 h-3" />
           <span>Quote</span>

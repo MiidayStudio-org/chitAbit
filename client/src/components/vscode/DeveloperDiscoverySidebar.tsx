@@ -50,18 +50,18 @@ export const DeveloperDiscoverySidebar: React.FC<DeveloperDiscoverySidebarProps>
   }, [selectedCity]);
 
   return (
-    <aside className="w-[240px] flex-shrink-0 bg-[#181825] text-[#cdd6f4] border-r border-[#313244] flex flex-col h-full font-vscode-ui select-none">
-      <div className="h-9 px-4 flex items-center justify-between border-b border-[#313244]">
+    <aside className="w-[240px] flex-shrink-0 bg-[#252526] text-[#cccccc] border-r border-[#3c3c3c] flex flex-col h-full font-vscode-ui select-none">
+      <div className="h-9 px-4 flex items-center justify-between border-b border-[#3c3c3c]">
         <div className="flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-[#cba6f7]" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#a6adc8]">
+          <MapPin className="w-3.5 h-3.5 text-[#007acc]" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d]">
             DISCOVER DEVS
           </span>
         </div>
       </div>
 
       {/* City / Region Filters */}
-      <div className="p-2.5 border-b border-[#313244] flex flex-wrap gap-1">
+      <div className="p-2.5 border-b border-[#3c3c3c] flex flex-wrap gap-1">
         {CITIES.map((city) => (
           <button
             key={city}
@@ -69,8 +69,8 @@ export const DeveloperDiscoverySidebar: React.FC<DeveloperDiscoverySidebarProps>
             onClick={() => setSelectedCity(city)}
             className={`px-2 py-0.5 rounded text-[11px] font-vscode-code cursor-pointer transition-colors ${
               selectedCity === city
-                ? 'bg-[#cba6f7] text-[#11111b] font-semibold'
-                : 'bg-[#11111b] text-[#a6adc8] hover:text-[#cdd6f4] border border-[#313244]'
+                ? 'bg-[#007acc] text-white font-semibold'
+                : 'bg-[#181818] text-[#9d9d9d] hover:text-[#cccccc] border border-[#3c3c3c]'
             }`}
           >
             {city}
@@ -80,11 +80,11 @@ export const DeveloperDiscoverySidebar: React.FC<DeveloperDiscoverySidebarProps>
 
       <div className="flex-1 overflow-y-auto p-2 space-y-1">
         {isLoading ? (
-          <div className="py-8 flex justify-center text-[#cba6f7]">
+          <div className="py-8 flex justify-center text-[#007acc]">
             <Loader2 className="w-4 h-4 animate-spin" />
           </div>
         ) : developers.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#6c7086]">
+          <div className="py-8 text-center text-xs text-[#858585]">
             No developers found in {selectedCity}
           </div>
         ) : (
@@ -93,7 +93,7 @@ export const DeveloperDiscoverySidebar: React.FC<DeveloperDiscoverySidebarProps>
             return (
             <div
               key={dev.id}
-              className="p-2 rounded bg-[#11111b]/70 border border-[#313244] hover:border-[#cba6f7]/50 flex items-center justify-between gap-2 transition-colors"
+              className="p-2 rounded bg-[#181818]/70 border border-[#3c3c3c] hover:border-[#007acc]/50 flex items-center justify-between gap-2 transition-colors"
             >
               <div
                 className="flex items-center gap-2 min-w-0 cursor-pointer"
@@ -117,17 +117,17 @@ export const DeveloperDiscoverySidebar: React.FC<DeveloperDiscoverySidebarProps>
                     alt={dev.username}
                   />
                   <span
-                    className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#11111b] ${
-                      isOnline ? 'bg-[#a6e3a1]' : 'bg-[#6c7086]'
+                    className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#181818] ${
+                      isOnline ? 'bg-[#89d185]' : 'bg-[#858585]'
                     }`}
                   />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[12px] font-vscode-code text-[#cdd6f4] truncate flex items-center gap-1.5">
+                  <div className="text-[12px] font-vscode-code text-[#cccccc] truncate flex items-center gap-1.5">
                     <span className="truncate">@{dev.username}</span>
                   </div>
-                  <div className="text-[10px] text-[#6c7086] flex items-center gap-1 truncate">
-                    <MapPin className="w-2.5 h-2.5 text-[#cba6f7]" />
+                  <div className="text-[10px] text-[#858585] flex items-center gap-1 truncate">
+                    <MapPin className="w-2.5 h-2.5 text-[#007acc]" />
                     <span>{dev.city}</span>
                   </div>
                 </div>
@@ -148,7 +148,7 @@ export const DeveloperDiscoverySidebar: React.FC<DeveloperDiscoverySidebarProps>
                     bio: dev.bio,
                   })
                 }
-                className="p-1.5 rounded bg-[#313244]/70 hover:bg-[#cba6f7] text-[#cdd6f4] hover:text-[#11111b] cursor-pointer transition-colors"
+                className="p-1.5 rounded bg-[#3c3c3c]/70 hover:bg-[#007acc] text-[#cccccc] hover:text-white cursor-pointer transition-colors"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
               </button>

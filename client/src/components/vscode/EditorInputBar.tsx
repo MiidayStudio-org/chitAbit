@@ -363,13 +363,13 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
   const canSend = Boolean((text.trim() || pendingAttachment) && !pendingAttachment?.isUploading);
 
   return (
-    <div className="px-4 py-3 bg-[#1e1e2e] border-t border-[#313244] flex-shrink-0">
+    <div className="px-4 py-3 bg-[#1e1e1e] border-t border-[#3c3c3c] flex-shrink-0">
       <div className="max-w-4xl mx-auto w-full relative">
       {/* Slash Command Hints Popover */}
       {showCommands && (
-        <div className="absolute bottom-full left-0 mb-2 bg-[#181825] border border-[#313244] rounded-lg shadow-2xl overflow-hidden z-20 w-full max-w-md">
-          <div className="px-3 py-1.5 border-b border-[#313244] text-[10px] font-semibold uppercase tracking-wider text-[#a6adc8] flex items-center gap-1.5">
-            <Terminal className="w-3 h-3 text-[#cba6f7]" />
+        <div className="absolute bottom-full left-0 mb-2 bg-[#252526] border border-[#3c3c3c] rounded-lg shadow-2xl overflow-hidden z-20 w-full max-w-md">
+          <div className="px-3 py-1.5 border-b border-[#3c3c3c] text-[10px] font-semibold uppercase tracking-wider text-[#9d9d9d] flex items-center gap-1.5">
+            <Terminal className="w-3 h-3 text-[#007acc]" />
             <span>Slash Commands</span>
           </div>
           <div className="p-1 space-y-0.5">
@@ -382,10 +382,10 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                   setShowCommands(false);
                   textareaRef.current?.focus();
                 }}
-                className="w-full px-2.5 py-1.5 rounded text-left hover:bg-[#313244]/70 flex items-center justify-between text-xs cursor-pointer transition-colors"
+                className="w-full px-2.5 py-1.5 rounded text-left hover:bg-[#3c3c3c]/70 flex items-center justify-between text-xs cursor-pointer transition-colors"
               >
-                <span className="text-[#cba6f7] font-vscode-code font-semibold">{c.cmd}</span>
-                <span className="text-[#a6adc8] text-[11px]">{c.desc}</span>
+                <span className="text-[#007acc] font-vscode-code font-semibold">{c.cmd}</span>
+                <span className="text-[#9d9d9d] text-[11px]">{c.desc}</span>
               </button>
             ))}
           </div>
@@ -444,7 +444,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
             <button
               type="button"
               onClick={() => setCompressMedia((prev) => !prev)}
-              className="px-2 py-0.5 rounded bg-[#181825] border border-[#313244] text-[10px] font-vscode-code text-[#89b4fa] cursor-pointer"
+              className="px-2 py-0.5 rounded bg-[#252526] border border-[#3c3c3c] text-[10px] font-vscode-code text-[#3794ff] cursor-pointer"
               title="Toggle Compressed vs Original File"
             >
               {compressMedia ? 'Compressed' : 'Original'}
@@ -453,7 +453,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
               value={mediaTtlSec}
               onChange={(e) => setMediaTtlSec(Number(e.target.value))}
               title="Media self-destruct timer"
-              className="bg-[#181825] border border-[#313244] rounded px-1.5 py-0.5 text-[10px] font-vscode-code text-[#f9e2af] outline-none"
+              className="bg-[#252526] border border-[#3c3c3c] rounded px-1.5 py-0.5 text-[10px] font-vscode-code text-[#cca700] outline-none"
             >
               <option value={0}>TTL: Off</option>
               <option value={5}>5s</option>
@@ -465,7 +465,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                 type="button"
                 onClick={() => uploadAbortRef.current?.abort()}
                 title="Pause / Cancel Upload"
-                className="text-[#f9e2af] hover:text-[#f38ba8] cursor-pointer"
+                className="text-[#cca700] hover:text-[#f48771] cursor-pointer"
               >
                 <PauseCircle className="w-4 h-4" />
               </button>
@@ -494,7 +494,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
           .slice(0, 5);
         if (filtered.length === 0) return null;
         return (
-          <div className="mb-1.5 rounded-lg bg-[#181825] border border-[#313244] shadow-xl p-1 flex flex-wrap gap-1">
+          <div className="mb-1.5 rounded-lg bg-[#252526] border border-[#3c3c3c] shadow-xl p-1 flex flex-wrap gap-1">
             {filtered.map((u) => (
               <button
                 key={`mention-${u.id}`}
@@ -503,7 +503,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                   setText((prev) => prev.replace(/@([a-zA-Z0-9_-]*)$/, `@${u.username} `));
                   textareaRef.current?.focus();
                 }}
-                className="px-2 py-1 rounded bg-[#11111b] hover:bg-[#313244] text-xs font-vscode-code text-[#cba6f7] cursor-pointer"
+                className="px-2 py-1 rounded bg-[#181818] hover:bg-[#3c3c3c] text-xs font-vscode-code text-[#007acc] cursor-pointer"
               >
                 @{u.username}
               </button>
@@ -513,9 +513,9 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
       })()}
 
       {/* Sharp VS Code-Styled Rectangular Composer */}
-      <div className="rounded-lg bg-[#181825] border border-[#313244] focus-within:border-[#cba6f7] transition-colors">
+      <div className="rounded-lg bg-[#252526] border border-[#3c3c3c] focus-within:border-[#007acc] transition-colors">
         {/* Compact Rich Formatting Toolbar */}
-        <div className="px-2.5 pt-1.5 pb-1 flex items-center gap-1 border-b border-[#313244]/40 text-[#a6adc8]">
+        <div className="px-2.5 pt-1.5 pb-1 flex items-center gap-1 border-b border-[#3c3c3c]/40 text-[#9d9d9d]">
           {[
             { icon: <Bold className="w-3 h-3" />, wrap: ['**', '**'], title: 'Bold' },
             { icon: <Italic className="w-3 h-3" />, wrap: ['*', '*'], title: 'Italic' },
@@ -538,7 +538,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                 setText(next);
                 el.focus();
               }}
-              className="p-1 rounded hover:bg-[#313244]/60 hover:text-[#cdd6f4] cursor-pointer"
+              className="p-1 rounded hover:bg-[#3c3c3c]/60 hover:text-[#cccccc] cursor-pointer"
             >
               {fmt.icon}
             </button>
@@ -548,7 +548,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
               type="button"
               onClick={onOpenPollModal}
               title="Create Poll / Quiz (/poll)"
-              className="ml-auto px-2 py-0.5 rounded bg-[#11111b] border border-[#313244] text-[10px] font-vscode-code text-[#cba6f7] hover:bg-[#313244] flex items-center gap-1 cursor-pointer"
+              className="ml-auto px-2 py-0.5 rounded bg-[#181818] border border-[#3c3c3c] text-[10px] font-vscode-code text-[#007acc] hover:bg-[#3c3c3c] flex items-center gap-1 cursor-pointer"
             >
               <BarChart3 className="w-3 h-3" />
               <span>Poll</span>
@@ -562,11 +562,11 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           placeholder={`Message ${displayTarget} or type / for code, @DevBot...`}
-          className="w-full bg-transparent text-[#cdd6f4] placeholder-[#6c7086] text-[13px] px-3 pt-2.5 pb-1.5 outline-none resize-none leading-relaxed max-h-[144px] font-vscode-code"
+          className="w-full bg-transparent text-[#cccccc] placeholder-[#858585] text-[13px] px-3 pt-2.5 pb-1.5 outline-none resize-none leading-relaxed max-h-[144px] font-vscode-code"
         />
 
         {/* Bottom IDE Action Bar */}
-        <div className="px-2.5 pb-2 pt-1 flex items-center justify-between border-t border-[#313244]/50">
+        <div className="px-2.5 pb-2 pt-1 flex items-center justify-between border-t border-[#3c3c3c]/50">
           {/* Left Toolbar: Attachment, Code Block (</>), Slash Command (/) */}
           <div className="flex items-center gap-0.5">
             <input
@@ -579,7 +579,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Attach File"
-              className="p-1.5 rounded text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/60 transition-colors cursor-pointer"
+              className="p-1.5 rounded text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/60 transition-colors cursor-pointer"
             >
               <Paperclip className="w-3.5 h-3.5" />
             </button>
@@ -588,7 +588,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
               type="button"
               onClick={insertSnippet}
               title="Insert Code Block (</>)"
-              className="p-1.5 rounded text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/60 transition-colors cursor-pointer"
+              className="p-1.5 rounded text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/60 transition-colors cursor-pointer"
             >
               <Code2 className="w-3.5 h-3.5" />
             </button>
@@ -605,7 +605,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                 }
               }}
               title="Slash Commands (/)"
-              className="p-1.5 rounded text-[#a6adc8] hover:text-[#cba6f7] hover:bg-[#313244]/60 transition-colors cursor-pointer"
+              className="p-1.5 rounded text-[#9d9d9d] hover:text-[#007acc] hover:bg-[#3c3c3c]/60 transition-colors cursor-pointer"
             >
               <Terminal className="w-3.5 h-3.5" />
             </button>
@@ -619,8 +619,8 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                 title="Developer Stickers"
                 className={`p-1.5 rounded transition-colors cursor-pointer ${
                   showStickers
-                    ? 'bg-[#313244] text-[#cba6f7]'
-                    : 'text-[#a6adc8] hover:text-[#cba6f7] hover:bg-[#313244]/60'
+                    ? 'bg-[#3c3c3c] text-[#007acc]'
+                    : 'text-[#9d9d9d] hover:text-[#007acc] hover:bg-[#3c3c3c]/60'
                 }`}
               >
                 <Sticker className="w-3.5 h-3.5" />
@@ -639,8 +639,8 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
               title={isSilent ? 'Silent Send ON (no notification sound)' : 'Send Silently'}
               className={`p-1.5 rounded transition-colors cursor-pointer ${
                 isSilent
-                  ? 'bg-[#cba6f7]/20 text-[#cba6f7]'
-                  : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/60'
+                  ? 'bg-[#007acc]/20 text-[#007acc]'
+                  : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/60'
               }`}
             >
               <BellOff className="w-3.5 h-3.5" />
@@ -654,25 +654,25 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                   title="Schedule Message"
                   className={`p-1.5 rounded transition-colors cursor-pointer ${
                     showSchedulePicker
-                      ? 'bg-[#cba6f7]/20 text-[#cba6f7]'
-                      : 'text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]/60'
+                      ? 'bg-[#007acc]/20 text-[#007acc]'
+                      : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/60'
                   }`}
                 >
                   <Clock className="w-3.5 h-3.5" />
                 </button>
                 {showSchedulePicker && (
-                  <div className="absolute bottom-full left-0 mb-2 p-3 bg-[#181825] border border-[#313244] rounded-lg shadow-2xl z-30 w-64 space-y-2">
-                    <div className="text-[11px] font-semibold text-[#cdd6f4]">Schedule Message</div>
+                  <div className="absolute bottom-full left-0 mb-2 p-3 bg-[#252526] border border-[#3c3c3c] rounded-lg shadow-2xl z-30 w-64 space-y-2">
+                    <div className="text-[11px] font-semibold text-[#cccccc]">Schedule Message</div>
                     <input
                       type="datetime-local"
                       value={scheduleDatetime}
                       onChange={(e) => setScheduleDatetime(e.target.value)}
-                      className="w-full bg-[#11111b] border border-[#313244] rounded px-2 py-1 text-xs text-[#cdd6f4] outline-none"
+                      className="w-full bg-[#181818] border border-[#3c3c3c] rounded px-2 py-1 text-xs text-[#cccccc] outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => void handleScheduleSubmit()}
-                      className="w-full py-1 rounded bg-[#cba6f7] text-[#11111b] text-xs font-semibold cursor-pointer"
+                      className="w-full py-1 rounded bg-[#007acc] text-white text-xs font-semibold cursor-pointer"
                     >
                       Schedule Send
                     </button>
@@ -682,7 +682,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
             )}
 
             {pendingAttachment?.isUploading && (
-              <span className="ml-2 text-[10px] font-vscode-code text-[#cba6f7]">
+              <span className="ml-2 text-[10px] font-vscode-code text-[#007acc]">
                 Uploading {uploadProgress}%
               </span>
             )}
@@ -690,7 +690,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
 
           {/* Right: Subtle Enter-to-send hint + Crisp Rectangular Send Button (Right-click for Silent/Schedule) */}
           <div className="relative flex items-center gap-2.5">
-            <span className="hidden sm:inline text-[11px] text-[#6c7086] font-vscode-ui select-none">
+            <span className="hidden sm:inline text-[11px] text-[#858585] font-vscode-ui select-none">
               {appSettings['chat.sendOnEnter'] ? 'Enter to send' : 'Ctrl+Enter to send'}
             </span>
             <button
@@ -710,8 +710,8 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
               title="Send (Right-click or hold for Silent / Schedule)"
               className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 canSend
-                  ? 'bg-[#cba6f7] text-[#11111b] hover:brightness-110 cursor-pointer'
-                  : 'bg-[#313244]/50 text-[#6c7086] cursor-not-allowed'
+                  ? 'bg-[#007acc] text-white hover:brightness-110 cursor-pointer'
+                  : 'bg-[#3c3c3c]/50 text-[#858585] cursor-not-allowed'
               }`}
             >
               <span>Send</span>
@@ -719,7 +719,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
             </button>
 
             {showSendMenu && (
-              <div className="absolute bottom-full right-0 mb-2 w-48 rounded-lg bg-[#181825] border border-[#313244] shadow-2xl py-1 z-40 text-xs">
+              <div className="absolute bottom-full right-0 mb-2 w-48 rounded-lg bg-[#252526] border border-[#3c3c3c] shadow-2xl py-1 z-40 text-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -741,9 +741,9 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                       setPendingAttachment(null);
                     }
                   }}
-                  className="w-full px-3 py-2 text-left hover:bg-[#313244] text-[#cdd6f4] flex items-center gap-2 cursor-pointer"
+                  className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c] text-[#cccccc] flex items-center gap-2 cursor-pointer"
                 >
-                  <BellOff className="w-3.5 h-3.5 text-[#cba6f7]" />
+                  <BellOff className="w-3.5 h-3.5 text-[#007acc]" />
                   <span>Send Silently</span>
                 </button>
                 {onScheduleMessage && (
@@ -753,9 +753,9 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
                       setShowSendMenu(false);
                       setShowSchedulePicker(true);
                     }}
-                    className="w-full px-3 py-2 text-left hover:bg-[#313244] text-[#cdd6f4] flex items-center gap-2 cursor-pointer"
+                    className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c] text-[#cccccc] flex items-center gap-2 cursor-pointer"
                   >
-                    <Clock className="w-3.5 h-3.5 text-[#89b4fa]" />
+                    <Clock className="w-3.5 h-3.5 text-[#3794ff]" />
                     <span>Schedule Message</span>
                   </button>
                 )}

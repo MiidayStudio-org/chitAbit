@@ -705,25 +705,25 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                 </div>
 
                 {/* Dual-Identity Avatar Section */}
-                <div className="p-4 rounded border border-[#313244] bg-[#181825] space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#313244] pb-3">
+                <div className="p-4 rounded border border-[#3c3c3c] bg-[#252526] space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#3c3c3c] pb-3">
                     <div>
-                      <div className="text-xs font-bold text-[#cdd6f4] flex items-center gap-2">
+                      <div className="text-xs font-bold text-[#cccccc] flex items-center gap-2">
                         <span>Dual-Identity Developer Avatar</span>
                         {settings['profile.avatarUrl'] && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#a6e3a1]/15 text-[#a6e3a1] border border-[#a6e3a1]/30">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#89d185]/15 text-[#89d185] border border-[#89d185]/30">
                             3D Flip Active
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-[#a6adc8] mt-0.5">
+                      <div className="text-[11px] text-[#9d9d9d] mt-0.5">
                         Your language badge (.ts, .rs, .py) is your default signature face. Add a local device photo to enable a smooth 3D flip card animation on hover.
                       </div>
                     </div>
                   </div>
 
                   {/* Dual-Identity Previews & Device File Actions */}
-                  <div className="flex flex-col sm:flex-row items-center gap-5 p-3.5 rounded bg-[#11111b] border border-[#313244]">
+                  <div className="flex flex-col sm:flex-row items-center gap-5 p-3.5 rounded bg-[#181818] border border-[#3c3c3c]">
                     {/* Visual Previews: Direct Photo (if uploaded) + 3D Flip Card */}
                     <div className="flex items-center gap-4 flex-shrink-0">
                       {/* Direct Uploaded Photo Thumbnail */}
@@ -747,13 +747,13 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                             <img
                               src={resolveUploadUrl(settings['profile.avatarUrl'])}
                               alt="Uploaded photo preview"
-                              className="w-16 h-16 rounded-full object-cover border-2 border-[#a6e3a1] shadow-md group-hover/photo:border-[#cba6f7]"
+                              className="w-16 h-16 rounded-full object-cover border-2 border-[#89d185] shadow-md group-hover/photo:border-[#007acc]"
                             />
-                            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#a6e3a1] text-[#11111b]">
+                            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#89d185] text-[#181818]">
                               Photo
                             </span>
                           </div>
-                          <span className="text-[10px] text-[#a6e3a1] font-mono font-medium group-hover/photo:underline">
+                          <span className="text-[10px] text-[#89d185] font-mono font-medium group-hover/photo:underline">
                             Uploaded Photo
                           </span>
                         </div>
@@ -782,14 +782,14 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                           alt={settings['profile.displayName'] || 'Developer'}
                           showIndicatorDot={true}
                         />
-                        <span className="text-[10px] font-mono text-[#a6adc8] flex items-center gap-1">
+                        <span className="text-[10px] font-mono text-[#9d9d9d] flex items-center gap-1">
                           {settings['profile.avatarUrl'] ? (
-                            <span className="text-[#cba6f7] font-semibold flex items-center gap-1 group-hover/flip:underline">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#a6e3a1] animate-pulse" />
+                            <span className="text-[#007acc] font-semibold flex items-center gap-1 group-hover/flip:underline">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#89d185] animate-pulse" />
                               3D Flip (Click to View)
                             </span>
                           ) : (
-                            <span className="text-[#6c7086]">Default: .{settings['profile.fileIcon'] || 'ts'}</span>
+                            <span className="text-[#858585]">Default: .{settings['profile.fileIcon'] || 'ts'}</span>
                           )}
                         </span>
                       </div>
@@ -811,9 +811,9 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                           type="button"
                           onClick={() => avatarFileInputRef.current?.click()}
                           disabled={isUploadingAvatar}
-                          className="px-3.5 py-1.5 bg-[#313244] hover:bg-[#45475a] text-[#cdd6f4] rounded text-xs flex items-center gap-2 cursor-pointer font-sans font-semibold border border-[#45475a] transition-all hover:border-[#cba6f7] shadow-sm disabled:opacity-50"
+                          className="px-3.5 py-1.5 bg-[#3c3c3c] hover:bg-[#474747] text-[#cccccc] rounded text-xs flex items-center gap-2 cursor-pointer font-sans font-semibold border border-[#474747] transition-all hover:border-[#007acc] shadow-sm disabled:opacity-50"
                         >
-                          <Upload className="w-3.5 h-3.5 text-[#cba6f7]" />
+                          <Upload className="w-3.5 h-3.5 text-[#007acc]" />
                           <span>{isUploadingAvatar ? 'Loading Image...' : 'Choose from Device'}</span>
                         </button>
 
@@ -821,7 +821,7 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                           <button
                             type="button"
                             onClick={handleRemoveAvatar}
-                            className="px-3 py-1.5 bg-[#313244] hover:bg-[#45475a] text-[#f38ba8] rounded text-xs flex items-center gap-1.5 cursor-pointer font-sans border border-[#45475a] transition-colors"
+                            className="px-3 py-1.5 bg-[#3c3c3c] hover:bg-[#474747] text-[#f48771] rounded text-xs flex items-center gap-1.5 cursor-pointer font-sans border border-[#474747] transition-colors"
                             title="Remove uploaded photo and revert to language symbol only"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -830,17 +830,17 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                         )}
                       </div>
 
-                      <p className="text-[11px] text-[#6c7086]">
+                      <p className="text-[11px] text-[#858585]">
                         Local Device Upload Only • Supports PNG, JPG, WEBP (Max 5MB) • Converted locally via FileReader for instant preview and offline persistence.
                       </p>
                     </div>
                   </div>
 
                   {/* Developer Signature Language Symbol Grid */}
-                  <div className="pt-2 border-t border-[#313244]">
-                    <div className="text-xs font-semibold text-[#cdd6f4] mb-2 flex items-center justify-between">
+                  <div className="pt-2 border-t border-[#3c3c3c]">
+                    <div className="text-xs font-semibold text-[#cccccc] mb-2 flex items-center justify-between">
                       <span>Default Developer Language Badge:</span>
-                      <span className="text-[11px] font-mono text-[#cba6f7]">
+                      <span className="text-[11px] font-mono text-[#007acc]">
                         .{settings['profile.fileIcon']}
                       </span>
                     </div>
@@ -852,8 +852,8 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                           onClick={() => updateSetting('profile.fileIcon', opt.id)}
                           className={`p-2 rounded border flex flex-col items-center gap-1 cursor-pointer transition-all ${
                             settings['profile.fileIcon'] === opt.id
-                              ? 'bg-[#cba6f7]/20 border-[#cba6f7] text-[#cdd6f4] font-bold shadow-sm ring-1 ring-[#cba6f7]/50'
-                              : 'bg-[#11111b] border-[#313244] hover:border-[#45475a] text-[#a6adc8] hover:text-[#cdd6f4]'
+                              ? 'bg-[#007acc]/20 border-[#007acc] text-[#cccccc] font-bold shadow-sm ring-1 ring-[#007acc]/50'
+                              : 'bg-[#181818] border-[#3c3c3c] hover:border-[#474747] text-[#9d9d9d] hover:text-[#cccccc]'
                           }`}
                         >
                           <FileIcon name={opt.id} size={18} />
@@ -1385,17 +1385,17 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                 </div>
 
                 {/* Row: workbench.colorTheme */}
-                <div className="p-3.5 rounded border border-[#313244] bg-[#181825] flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="p-3.5 rounded border border-[#3c3c3c] bg-[#252526] flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-bold text-[#cdd6f4] font-mono">workbench.colorTheme</div>
-                    <div className="text-xs text-[#a6adc8] mt-0.5">
+                    <div className="text-xs font-bold text-[#cccccc] font-mono">workbench.colorTheme</div>
+                    <div className="text-xs text-[#9d9d9d] mt-0.5">
                       Specifies the active color theme applied to the workbench and editor canvas.
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {/* Inline color preview dots */}
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1e1e2e] border border-[#313244]" title="Theme Palette Preview">
-                      <span className="text-[10px] text-[#6c7086]">preview:</span>
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1e1e1e] border border-[#3c3c3c]" title="Theme Palette Preview">
+                      <span className="text-[10px] text-[#858585]">preview:</span>
                       <span
                         className="w-3 h-3 rounded-full border border-black/40 shadow-sm"
                         style={{ backgroundColor: getTheme(currentColorTheme).colors.bg }}
@@ -1417,10 +1417,10 @@ export const SettingsEditor: React.FC<SettingsEditorProps> = ({
                         updateSetting('workbench.colorTheme', e.target.value);
                         onSelectTheme(e.target.value);
                       }}
-                      className="bg-[#1e1e2e] text-[#cdd6f4] border border-[#313244] focus:border-[#cba6f7] rounded px-3 py-1.5 text-xs font-mono outline-none cursor-pointer"
+                      className="bg-[#1e1e1e] text-[#cccccc] border border-[#3c3c3c] focus:border-[#007acc] rounded px-3 py-1.5 text-xs font-mono outline-none cursor-pointer"
                     >
                       {COLOR_THEMES.map((theme) => (
-                        <option key={theme.id} value={theme.id} className="bg-[#1e1e2e] text-[#cdd6f4]">
+                        <option key={theme.id} value={theme.id} className="bg-[#1e1e1e] text-[#cccccc]">
                           {theme.label}
                         </option>
                       ))}

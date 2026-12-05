@@ -66,18 +66,18 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-xl bg-[#181825] border border-[#313244] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+        className="w-full max-w-md rounded-xl bg-[#252526] border border-[#3c3c3c] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b border-[#313244] flex items-center justify-between bg-[#11111b]">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#cdd6f4]">
-            <BarChart3 className="w-4 h-4 text-[#cba6f7]" />
+        <div className="px-4 py-3 border-b border-[#3c3c3c] flex items-center justify-between bg-[#181818]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#cccccc]">
+            <BarChart3 className="w-4 h-4 text-[#007acc]" />
             <span>Create Poll / Quiz</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-[#6c7086] hover:text-[#cdd6f4] cursor-pointer"
+            className="p-1 rounded text-[#858585] hover:text-[#cccccc] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -85,7 +85,7 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
 
         <div className="p-4 space-y-3 overflow-y-auto">
           <div>
-            <label className="block text-[11px] font-vscode-code text-[#a6adc8] mb-1">
+            <label className="block text-[11px] font-vscode-code text-[#9d9d9d] mb-1">
               Question
             </label>
             <input
@@ -94,12 +94,12 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask a question..."
               autoFocus
-              className="w-full px-3 py-2 rounded-lg bg-[#11111b] border border-[#313244] text-xs text-[#cdd6f4] outline-none focus:border-[#cba6f7]"
+              className="w-full px-3 py-2 rounded-lg bg-[#181818] border border-[#3c3c3c] text-xs text-[#cccccc] outline-none focus:border-[#007acc]"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-vscode-code text-[#a6adc8]">Options</label>
+            <label className="block text-[11px] font-vscode-code text-[#9d9d9d]">Options</label>
             {options.map((opt, idx) => (
               <div key={idx} className="flex items-center gap-2">
                 {isQuiz && (
@@ -108,7 +108,7 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
                     onClick={() => setCorrectOptionIndex(idx)}
                     title="Mark as correct answer"
                     className={`p-1 rounded-full cursor-pointer ${
-                      correctOptionIndex === idx ? 'text-[#a6e3a1]' : 'text-[#6c7086]'
+                      correctOptionIndex === idx ? 'text-[#89d185]' : 'text-[#858585]'
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -121,13 +121,13 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
                     setOptions((prev) => prev.map((item, i) => (i === idx ? e.target.value : item)))
                   }
                   placeholder={`Option ${idx + 1}`}
-                  className="flex-1 px-3 py-1.5 rounded-lg bg-[#11111b] border border-[#313244] text-xs text-[#cdd6f4] outline-none focus:border-[#cba6f7]"
+                  className="flex-1 px-3 py-1.5 rounded-lg bg-[#181818] border border-[#3c3c3c] text-xs text-[#cccccc] outline-none focus:border-[#007acc]"
                 />
                 {options.length > 2 && (
                   <button
                     type="button"
                     onClick={() => setOptions((prev) => prev.filter((_, i) => i !== idx))}
-                    className="p-1 text-[#6c7086] hover:text-[#f38ba8] cursor-pointer"
+                    className="p-1 text-[#858585] hover:text-[#f48771] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -138,7 +138,7 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
               <button
                 type="button"
                 onClick={() => setOptions((prev) => [...prev, ''])}
-                className="inline-flex items-center gap-1.5 text-[11px] text-[#89b4fa] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-[11px] text-[#3794ff] hover:underline cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Option</span>
@@ -146,14 +146,14 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
             )}
           </div>
 
-          <div className="pt-2 border-t border-[#313244] space-y-2 text-xs text-[#cdd6f4]">
+          <div className="pt-2 border-t border-[#3c3c3c] space-y-2 text-xs text-[#cccccc]">
             <label className="flex items-center justify-between cursor-pointer">
               <span>Anonymous Voting</span>
               <input
                 type="checkbox"
                 checked={isAnonymous}
                 onChange={(e) => setIsAnonymous(e.target.checked)}
-                className="accent-[#cba6f7]"
+                className="accent-[#007acc]"
               />
             </label>
             <label className="flex items-center justify-between cursor-pointer">
@@ -163,7 +163,7 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
                 checked={isMultiple}
                 disabled={isQuiz}
                 onChange={(e) => setIsMultiple(e.target.checked)}
-                className="accent-[#cba6f7]"
+                className="accent-[#007acc]"
               />
             </label>
             <label className="flex items-center justify-between cursor-pointer">
@@ -172,14 +172,14 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
                 type="checkbox"
                 checked={isQuiz}
                 onChange={(e) => setIsQuiz(e.target.checked)}
-                className="accent-[#a6e3a1]"
+                className="accent-[#89d185]"
               />
             </label>
           </div>
 
           {isQuiz && (
             <div>
-              <label className="block text-[11px] font-vscode-code text-[#a6adc8] mb-1">
+              <label className="block text-[11px] font-vscode-code text-[#9d9d9d] mb-1">
                 Explanation (shown after voting)
               </label>
               <input
@@ -187,24 +187,24 @@ export const PollCreatorModal: React.FC<PollCreatorModalProps> = ({
                 value={explanation}
                 onChange={(e) => setExplanation(e.target.value)}
                 placeholder="Why this answer is correct..."
-                className="w-full px-3 py-1.5 rounded-lg bg-[#11111b] border border-[#313244] text-xs text-[#cdd6f4] outline-none focus:border-[#a6e3a1]"
+                className="w-full px-3 py-1.5 rounded-lg bg-[#181818] border border-[#3c3c3c] text-xs text-[#cccccc] outline-none focus:border-[#89d185]"
               />
             </div>
           )}
         </div>
 
-        <div className="px-4 py-3 border-t border-[#313244] bg-[#11111b] flex justify-end gap-2">
+        <div className="px-4 py-3 border-t border-[#3c3c3c] bg-[#181818] flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg text-xs text-[#a6adc8] hover:text-[#cdd6f4] cursor-pointer"
+            className="px-3 py-1.5 rounded-lg text-xs text-[#9d9d9d] hover:text-[#cccccc] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!canSubmit}
-            className="px-4 py-1.5 rounded-lg bg-[#cba6f7] text-[#11111b] text-xs font-semibold disabled:opacity-40 cursor-pointer"
+            className="px-4 py-1.5 rounded-lg bg-[#007acc] text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
           >
             {submitting ? 'Creating...' : 'Create Poll'}
           </button>
