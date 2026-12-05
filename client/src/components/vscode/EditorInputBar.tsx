@@ -18,6 +18,7 @@ import {
   Link2,
   BarChart3,
   PauseCircle,
+  Plus,
 } from 'lucide-react';
 import { Message, User } from '../../types';
 import { getStoredSettings } from '../../utils/settingsStore';
@@ -79,6 +80,7 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
   const [compressMedia, setCompressMedia] = useState<boolean>(true);
   const [mediaTtlSec, setMediaTtlSec] = useState<number>(0);
   const [showSendMenu, setShowSendMenu] = useState<boolean>(false);
+  const [showMoreActions, setShowMoreActions] = useState<boolean>(false);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const sendLongPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pendingAttachment, setPendingAttachment] = useState<{
@@ -363,8 +365,8 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
   const canSend = Boolean((text.trim() || pendingAttachment) && !pendingAttachment?.isUploading);
 
   return (
-    <div className="px-4 py-3 bg-[#1e1e1e] border-t border-[#3c3c3c] flex-shrink-0">
-      <div className="max-w-4xl mx-auto w-full relative">
+    <div className="px-4 py-2.5 bg-[var(--vscode-editor-bg)] flex-shrink-0">
+      <div className="max-w-3xl mx-auto w-full relative">
       {/* Slash Command Hints Popover */}
       {showCommands && (
         <div className="absolute bottom-full left-0 mb-2 bg-[#252526] border border-[#3c3c3c] rounded-lg shadow-2xl overflow-hidden z-20 w-full max-w-md">
@@ -512,49 +514,200 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
         );
       })()}
 
-      {/* Sharp VS Code-Styled Rectangular Composer */}
-      <div className="rounded-lg bg-[#252526] border border-[#3c3c3c] focus-within:border-[#007acc] transition-colors">
-        {/* Compact Rich Formatting Toolbar */}
-        <div className="px-2.5 pt-1.5 pb-1 flex items-center gap-1 border-b border-[#3c3c3c]/40 text-[#9d9d9d]">
-          {[
-            { icon: <Bold className="w-3 h-3" />, wrap: ['**', '**'], title: 'Bold' },
-            { icon: <Italic className="w-3 h-3" />, wrap: ['*', '*'], title: 'Italic' },
-            { icon: <Code2 className="w-3 h-3" />, wrap: ['`', '`'], title: 'Monospace' },
-            { icon: <Strikethrough className="w-3 h-3" />, wrap: ['~~', '~~'], title: 'Strikethrough' },
-            { icon: <EyeOff className="w-3 h-3" />, wrap: ['||', '||'], title: 'Spoiler' },
-            { icon: <Link2 className="w-3 h-3" />, wrap: ['[', '](https://)'], title: 'Hyperlink' },
-          ].map((fmt) => (
+      {/* Single Unified Compact Composer Bar */}
+      <div className="min-h-[44px] max-h-[140px] rounded-xl bg-white/[0.04] border border-white/[0.04] focus-within:border-[#007acc]/60 px-3 py-2 flex items-end gap-2 transition-colors relative">
+        {/* Left Inline Actions: Attach, Code, Voice/Video, + More */}
+        <div className="flex items-center gap-0.5 flex-shrink-0 pb-0.5">
+          <input
+            ref={fileInputRef}
+            type="file"
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Attach File"
+            className="p-1.5 rounded-lg text-[#9d9d9d] hover:text-[#cccccc] hover:bg-white/[0.06] transition-colors cursor-pointer"
+          >
+            <Paperclip className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={insertSnippet}
+            title="Insert Code Block (</>)"
+            className="p-1.5 rounded-lg text-[#9d9d9d] hover:text-[#cccccc] hover:bg-white/[0.06] transition-colors cursor-pointer"
+          >
+            <Code2 className="w-3.5 h-3.5" />
+          </button>
+
+          <VoiceVideoRecorder onSendMedia={(payload) => void handleVoiceOrVideoSend(payload)} />
+
+          {/* + Popover Menu for Formatting, Poll, Schedule, Stickers, Silent */}
+          <div className="relative">
             <button
-              key={fmt.title}
               type="button"
-              title={fmt.title}
-              onClick={() => {
-                const el = textareaRef.current;
-                if (!el) return;
-                const start = el.selectionStart ?? text.length;
-                const end = el.selectionEnd ?? text.length;
-                const selected = text.slice(start, end) || 'text';
-                const next = `${text.slice(0, start)}${fmt.wrap[0]}${selected}${fmt.wrap[1]}${text.slice(end)}`;
-                setText(next);
-                el.focus();
-              }}
-              className="p-1 rounded hover:bg-[#3c3c3c]/60 hover:text-[#cccccc] cursor-pointer"
+              onClick={() => setShowMoreActions((prev) => !prev)}
+              title="Formatting, Polls, Stickers & Schedule"
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                showMoreActions || isSilent
+                  ? 'bg-[#007acc]/20 text-[#3794ff]'
+                  : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-white/[0.06]'
+              }`}
             >
-              {fmt.icon}
+              <Plus className="w-3.5 h-3.5" />
             </button>
-          ))}
-          {onOpenPollModal && (
-            <button
-              type="button"
-              onClick={onOpenPollModal}
-              title="Create Poll / Quiz (/poll)"
-              className="ml-auto px-2 py-0.5 rounded bg-[#181818] border border-[#3c3c3c] text-[10px] font-vscode-code text-[#007acc] hover:bg-[#3c3c3c] flex items-center gap-1 cursor-pointer"
-            >
-              <BarChart3 className="w-3 h-3" />
-              <span>Poll</span>
-            </button>
+
+            {showMoreActions && (
+              <div className="absolute bottom-full left-0 mb-2 w-64 rounded-xl bg-[#252526] border border-[#3c3c3c] shadow-2xl p-2 z-40 space-y-1.5">
+                {/* Quick Formatting Row */}
+                <div className="flex items-center justify-between px-1 pb-1.5 border-b border-[#3c3c3c]/60 text-[#9d9d9d]">
+                  {[
+                    { icon: <Bold className="w-3 h-3" />, wrap: ['**', '**'], title: 'Bold' },
+                    { icon: <Italic className="w-3 h-3" />, wrap: ['*', '*'], title: 'Italic' },
+                    { icon: <Code2 className="w-3 h-3" />, wrap: ['`', '`'], title: 'Monospace' },
+                    { icon: <Strikethrough className="w-3 h-3" />, wrap: ['~~', '~~'], title: 'Strikethrough' },
+                    { icon: <EyeOff className="w-3 h-3" />, wrap: ['||', '||'], title: 'Spoiler' },
+                    { icon: <Link2 className="w-3 h-3" />, wrap: ['[', '](https://)'], title: 'Hyperlink' },
+                  ].map((fmt) => (
+                    <button
+                      key={fmt.title}
+                      type="button"
+                      title={fmt.title}
+                      onClick={() => {
+                        const el = textareaRef.current;
+                        if (!el) return;
+                        const start = el.selectionStart ?? text.length;
+                        const end = el.selectionEnd ?? text.length;
+                        const selected = text.slice(start, end) || 'text';
+                        const next = `${text.slice(0, start)}${fmt.wrap[0]}${selected}${fmt.wrap[1]}${text.slice(end)}`;
+                        setText(next);
+                        setShowMoreActions(false);
+                        el.focus();
+                      }}
+                      className="p-1.5 rounded hover:bg-[#3c3c3c] hover:text-[#cccccc] cursor-pointer"
+                    >
+                      {fmt.icon}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMoreActions(false);
+                    setShowStickers((prev) => !prev);
+                  }}
+                  className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[#cccccc] hover:bg-[#3c3c3c] flex items-center gap-2 cursor-pointer"
+                >
+                  <Sticker className="w-3.5 h-3.5 text-[#cca700]" />
+                  <span>Stickers & GIFs</span>
+                </button>
+
+                {onOpenPollModal && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreActions(false);
+                      onOpenPollModal();
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[#cccccc] hover:bg-[#3c3c3c] flex items-center gap-2 cursor-pointer"
+                  >
+                    <BarChart3 className="w-3.5 h-3.5 text-[#3794ff]" />
+                    <span>Create Poll / Quiz</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSilent((prev) => !prev);
+                    setShowMoreActions(false);
+                  }}
+                  className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[#cccccc] hover:bg-[#3c3c3c] flex items-center justify-between cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <BellOff className="w-3.5 h-3.5 text-[#007acc]" />
+                    <span>Send Silently</span>
+                  </span>
+                  {isSilent && <span className="text-[10px] text-[#89d185]">ON</span>}
+                </button>
+
+                {onScheduleMessage && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreActions(false);
+                      setShowSchedulePicker(true);
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[#cccccc] hover:bg-[#3c3c3c] flex items-center gap-2 cursor-pointer"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-[#89d185]" />
+                    <span>Schedule Message</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMoreActions(false);
+                    setShowCommands(true);
+                    if (!text.startsWith('/')) setText('/');
+                    textareaRef.current?.focus();
+                  }}
+                  className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[#cccccc] hover:bg-[#3c3c3c] flex items-center gap-2 cursor-pointer"
+                >
+                  <Terminal className="w-3.5 h-3.5 text-[#9d9d9d]" />
+                  <span>Slash Commands (/)</span>
+                </button>
+              </div>
+            )}
+
+            {showStickers && (
+              <StickerPicker
+                onSelectSticker={(payload) => onSendMessage(payload)}
+                onClose={() => setShowStickers(false)}
+              />
+            )}
+
+            {showSchedulePicker && (
+              <div className="absolute bottom-full left-0 mb-2 p-3 bg-[#252526] border border-[#3c3c3c] rounded-xl shadow-2xl z-40 w-64 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#cccccc]">
+                  <span>Schedule Message</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSchedulePicker(false)}
+                    className="text-[#858585] hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <input
+                  type="datetime-local"
+                  value={scheduleDatetime}
+                  onChange={(e) => setScheduleDatetime(e.target.value)}
+                  className="w-full bg-[#181818] border border-[#3c3c3c] rounded px-2 py-1 text-xs text-[#cccccc] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleScheduleSubmit()}
+                  className="w-full py-1.5 rounded-lg bg-[#007acc] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Schedule Send
+                </button>
+              </div>
+            )}
+          </div>
+
+          {pendingAttachment?.isUploading && (
+            <span className="ml-1 text-[10px] font-vscode-code text-[#3794ff]">
+              {uploadProgress}%
+            </span>
           )}
         </div>
+
+        {/* Auto-Growing Single-Line Textarea */}
         <textarea
           ref={textareaRef}
           rows={1}
@@ -562,206 +715,79 @@ export const EditorInputBar: React.FC<EditorInputBarProps> = ({
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           placeholder={`Message ${displayTarget} or type / for code, @DevBot...`}
-          className="w-full bg-transparent text-[#cccccc] placeholder-[#858585] text-[13px] px-3 pt-2.5 pb-1.5 outline-none resize-none leading-relaxed max-h-[144px] font-vscode-code"
+          className="flex-1 bg-transparent text-[#cccccc] placeholder-[#858585] text-[13px] min-h-[28px] leading-7 py-0 outline-none resize-none max-h-[112px] font-vscode-code"
         />
 
-        {/* Bottom IDE Action Bar */}
-        <div className="px-2.5 pb-2 pt-1 flex items-center justify-between border-t border-[#3c3c3c]/50">
-          {/* Left Toolbar: Attachment, Code Block (</>), Slash Command (/) */}
-          <div className="flex items-center gap-0.5">
-            <input
-              ref={fileInputRef}
-              type="file"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="Attach File"
-              className="p-1.5 rounded text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/60 transition-colors cursor-pointer"
-            >
-              <Paperclip className="w-3.5 h-3.5" />
-            </button>
+        {/* Right Compact Send Button */}
+        <div className="relative flex-shrink-0">
+          <button
+            type="button"
+            onClick={handleSend}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setShowSendMenu((prev) => !prev);
+            }}
+            onMouseDown={() => {
+              sendLongPressRef.current = setTimeout(() => setShowSendMenu(true), 500);
+            }}
+            onMouseUp={() => {
+              if (sendLongPressRef.current) clearTimeout(sendLongPressRef.current);
+            }}
+            disabled={!canSend}
+            title="Send (Right-click or hold for Silent / Schedule)"
+            className={`h-8 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+              canSend
+                ? 'bg-[#007acc] text-white hover:brightness-110 cursor-pointer'
+                : 'bg-white/[0.06] text-[#858585] cursor-not-allowed'
+            }`}
+          >
+            <span>Send</span>
+            <Send className="w-3 h-3" />
+          </button>
 
-            <button
-              type="button"
-              onClick={insertSnippet}
-              title="Insert Code Block (</>)"
-              className="p-1.5 rounded text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/60 transition-colors cursor-pointer"
-            >
-              <Code2 className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (showCommands) {
-                  setShowCommands(false);
-                } else {
-                  setShowCommands(true);
-                  if (!text.startsWith('/')) setText('/');
-                  textareaRef.current?.focus();
-                }
-              }}
-              title="Slash Commands (/)"
-              className="p-1.5 rounded text-[#9d9d9d] hover:text-[#007acc] hover:bg-[#3c3c3c]/60 transition-colors cursor-pointer"
-            >
-              <Terminal className="w-3.5 h-3.5" />
-            </button>
-
-            <VoiceVideoRecorder onSendMedia={(payload) => void handleVoiceOrVideoSend(payload)} />
-
-            <div className="relative">
+          {showSendMenu && (
+            <div className="absolute bottom-full right-0 mb-2 w-48 rounded-lg bg-[#252526] border border-[#3c3c3c] shadow-2xl py-1 z-40 text-xs">
               <button
                 type="button"
-                onClick={() => setShowStickers((prev) => !prev)}
-                title="Developer Stickers"
-                className={`p-1.5 rounded transition-colors cursor-pointer ${
-                  showStickers
-                    ? 'bg-[#3c3c3c] text-[#007acc]'
-                    : 'text-[#9d9d9d] hover:text-[#007acc] hover:bg-[#3c3c3c]/60'
-                }`}
+                onClick={() => {
+                  setIsSilent(true);
+                  setShowSendMenu(false);
+                  if (text.trim() || pendingAttachment?.url) {
+                    onSendMessage(
+                      `__SILENT__:${text.trim()}`,
+                      pendingAttachment?.url
+                        ? {
+                            url: pendingAttachment.url,
+                            type: pendingAttachment.type,
+                            name: pendingAttachment.name,
+                            size: pendingAttachment.size,
+                          }
+                        : undefined
+                    );
+                    setText('');
+                    setPendingAttachment(null);
+                  }
+                }}
+                className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c] text-[#cccccc] flex items-center gap-2 cursor-pointer"
               >
-                <Sticker className="w-3.5 h-3.5" />
+                <BellOff className="w-3.5 h-3.5 text-[#007acc]" />
+                <span>Send Silently</span>
               </button>
-              {showStickers && (
-                <StickerPicker
-                  onSelectSticker={(payload) => onSendMessage(payload)}
-                  onClose={() => setShowStickers(false)}
-                />
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsSilent((prev) => !prev)}
-              title={isSilent ? 'Silent Send ON (no notification sound)' : 'Send Silently'}
-              className={`p-1.5 rounded transition-colors cursor-pointer ${
-                isSilent
-                  ? 'bg-[#007acc]/20 text-[#007acc]'
-                  : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/60'
-              }`}
-            >
-              <BellOff className="w-3.5 h-3.5" />
-            </button>
-
-            {onScheduleMessage && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowSchedulePicker((prev) => !prev)}
-                  title="Schedule Message"
-                  className={`p-1.5 rounded transition-colors cursor-pointer ${
-                    showSchedulePicker
-                      ? 'bg-[#007acc]/20 text-[#007acc]'
-                      : 'text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c]/60'
-                  }`}
-                >
-                  <Clock className="w-3.5 h-3.5" />
-                </button>
-                {showSchedulePicker && (
-                  <div className="absolute bottom-full left-0 mb-2 p-3 bg-[#252526] border border-[#3c3c3c] rounded-lg shadow-2xl z-30 w-64 space-y-2">
-                    <div className="text-[11px] font-semibold text-[#cccccc]">Schedule Message</div>
-                    <input
-                      type="datetime-local"
-                      value={scheduleDatetime}
-                      onChange={(e) => setScheduleDatetime(e.target.value)}
-                      className="w-full bg-[#181818] border border-[#3c3c3c] rounded px-2 py-1 text-xs text-[#cccccc] outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void handleScheduleSubmit()}
-                      className="w-full py-1 rounded bg-[#007acc] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      Schedule Send
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {pendingAttachment?.isUploading && (
-              <span className="ml-2 text-[10px] font-vscode-code text-[#007acc]">
-                Uploading {uploadProgress}%
-              </span>
-            )}
-          </div>
-
-          {/* Right: Subtle Enter-to-send hint + Crisp Rectangular Send Button (Right-click for Silent/Schedule) */}
-          <div className="relative flex items-center gap-2.5">
-            <span className="hidden sm:inline text-[11px] text-[#858585] font-vscode-ui select-none">
-              {appSettings['chat.sendOnEnter'] ? 'Enter to send' : 'Ctrl+Enter to send'}
-            </span>
-            <button
-              type="button"
-              onClick={handleSend}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setShowSendMenu((prev) => !prev);
-              }}
-              onMouseDown={() => {
-                sendLongPressRef.current = setTimeout(() => setShowSendMenu(true), 500);
-              }}
-              onMouseUp={() => {
-                if (sendLongPressRef.current) clearTimeout(sendLongPressRef.current);
-              }}
-              disabled={!canSend}
-              title="Send (Right-click or hold for Silent / Schedule)"
-              className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                canSend
-                  ? 'bg-[#007acc] text-white hover:brightness-110 cursor-pointer'
-                  : 'bg-[#3c3c3c]/50 text-[#858585] cursor-not-allowed'
-              }`}
-            >
-              <span>Send</span>
-              <Send className="w-3 h-3" />
-            </button>
-
-            {showSendMenu && (
-              <div className="absolute bottom-full right-0 mb-2 w-48 rounded-lg bg-[#252526] border border-[#3c3c3c] shadow-2xl py-1 z-40 text-xs">
+              {onScheduleMessage && (
                 <button
                   type="button"
                   onClick={() => {
-                    setIsSilent(true);
                     setShowSendMenu(false);
-                    if (text.trim() || pendingAttachment?.url) {
-                      onSendMessage(
-                        `__SILENT__:${text.trim()}`,
-                        pendingAttachment?.url
-                          ? {
-                              url: pendingAttachment.url,
-                              type: pendingAttachment.type,
-                              name: pendingAttachment.name,
-                              size: pendingAttachment.size,
-                            }
-                          : undefined
-                      );
-                      setText('');
-                      setPendingAttachment(null);
-                    }
+                    setShowSchedulePicker(true);
                   }}
                   className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c] text-[#cccccc] flex items-center gap-2 cursor-pointer"
                 >
-                  <BellOff className="w-3.5 h-3.5 text-[#007acc]" />
-                  <span>Send Silently</span>
+                  <Clock className="w-3.5 h-3.5 text-[#3794ff]" />
+                  <span>Schedule Message</span>
                 </button>
-                {onScheduleMessage && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowSendMenu(false);
-                      setShowSchedulePicker(true);
-                    }}
-                    className="w-full px-3 py-2 text-left hover:bg-[#3c3c3c] text-[#cccccc] flex items-center gap-2 cursor-pointer"
-                  >
-                    <Clock className="w-3.5 h-3.5 text-[#3794ff]" />
-                    <span>Schedule Message</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
       </div>

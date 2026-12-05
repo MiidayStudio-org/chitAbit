@@ -12,7 +12,6 @@ import {
   ChevronDown,
   ChevronRight,
   UserPlus,
-  Hash,
   Cpu,
   Check,
   X,
@@ -23,6 +22,7 @@ import {
   BellOff,
   Archive,
   PanelLeft,
+  Briefcase,
 } from 'lucide-react';
 
 export interface ExplorerSidebarProps {
@@ -104,7 +104,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
   const [isBotsOpen, setIsBotsOpen] = useState(true);
   const [isGroupsOpen, setIsGroupsOpen] = useState(true);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
-  const [panelMode, setPanelMode] = useState<'explorer' | 'discovery'>('explorer');
+  const [panelMode, setPanelMode] = useState<'explorer' | 'groups' | 'work' | 'discovery'>('explorer');
   const [internalExplorerOpen, setInternalExplorerOpen] = useState(true);
   const isExplorerPanelOpen =
     controlledExplorerOpen !== undefined ? controlledExplorerOpen : internalExplorerOpen;
@@ -116,15 +116,22 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       setInternalExplorerOpen(next);
     }
   };
-  const [chatFolder, setChatFolder] = useState<string>('channels');
-  const [customFolders, setCustomFolders] = useState<string[]>(() => {
+  const [workThreads, setWorkThreads] = useState<Array<{ id: string; name: string }>>(() => {
     try {
-      const saved = localStorage.getItem('chitabit_custom_folders');
-      return saved ? (JSON.parse(saved) as string[]) : ['Work'];
+      const saved = localStorage.getItem('chitabit_work_threads');
+      return saved ? (JSON.parse(saved) as Array<{ id: string; name: string }>) : [
+        { id: 'work_sprint', name: 'sprint-planning' },
+        { id: 'work_releases', name: 'release-ops' },
+      ];
     } catch {
-      return ['Work'];
+      return [
+        { id: 'work_sprint', name: 'sprint-planning' },
+        { id: 'work_releases', name: 'release-ops' },
+      ];
     }
   });
+  const [showCreateWork, setShowCreateWork] = useState(false);
+  const [newWorkName, setNewWorkName] = useState('');
   const [mutedIds, setMutedIds] = useState<Set<string>>(() => {
     try {
       const saved = localStorage.getItem('chitabit_muted_chats');
@@ -342,10 +349,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       aria-label="VS Code Left Panel"
       className="flex h-full flex-shrink-0 select-none fixed md:relative left-0 top-0 bottom-0 z-30 md:z-auto shadow-2xl md:shadow-none"
     >
-      {/* 1. FAR-LEFT ACTIVITY BAR (48px, #181818) */}
+      {/* 1. FAR-LEFT ACTIVITY BAR (48px, #111216) */}
       <nav
         aria-label="Activity Bar"
-        className="w-12 flex-shrink-0 bg-[#181818] border-r border-[#3c3c3c] flex flex-col items-center justify-between py-2"
+        className="w-12 flex-shrink-0 bg-[#111216] flex flex-col items-center justify-between py-2"
       >
         <div className="flex flex-col items-center w-full gap-1">
           {/* App Brand Logo */}
@@ -357,34 +364,67 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             />
           </div>
 
-          {/* Explorer (Files) */}
+          {/* Explorer / Direct Messages (Files) */}
           <button
             type="button"
-            title="Toggle Explorer Sidebar"
+            title="Direct Messages (Explorer)"
             onClick={() => {
-              if (panelMode === 'discovery') {
+              if (panelMode === 'explorer') {
+                setIsExplorerPanelOpen((prev) => !prev);
+              } else {
                 setPanelMode('explorer');
                 setIsExplorerPanelOpen(true);
-              } else {
-                setIsExplorerPanelOpen((prev) => !prev);
-              }
-              if (isSettingsOpen || isSavedMessagesActive) {
-                onSelectChat({
-                  type: 'channel',
-                  id: 'general',
-                  name: 'general',
-                  displayName: '#general',
-                  fileIcon: 'ts',
-                });
               }
             }}
             className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
-              panelMode === 'explorer' && isExplorerActive
-                ? 'border-[#007acc] text-[#cccccc]'
+              panelMode === 'explorer' && isExplorerPanelOpen && isExplorerActive
+                ? 'border-[#007acc] text-white'
                 : 'border-transparent text-[#858585] hover:text-[#cccccc]'
             }`}
           >
             <Files className="w-5 h-5" />
+          </button>
+
+          {/* Groups (Users) */}
+          <button
+            type="button"
+            title="Groups"
+            onClick={() => {
+              if (panelMode === 'groups') {
+                setIsExplorerPanelOpen((prev) => !prev);
+              } else {
+                setPanelMode('groups');
+                setIsExplorerPanelOpen(true);
+              }
+            }}
+            className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
+              panelMode === 'groups' && isExplorerPanelOpen
+                ? 'border-[#007acc] text-white'
+                : 'border-transparent text-[#858585] hover:text-[#cccccc]'
+            }`}
+          >
+            <Users className="w-5 h-5" />
+          </button>
+
+          {/* Work (Briefcase) */}
+          <button
+            type="button"
+            title="Work"
+            onClick={() => {
+              if (panelMode === 'work') {
+                setIsExplorerPanelOpen((prev) => !prev);
+              } else {
+                setPanelMode('work');
+                setIsExplorerPanelOpen(true);
+              }
+            }}
+            className={`w-full h-11 flex items-center justify-center transition-colors cursor-pointer border-l-2 ${
+              panelMode === 'work' && isExplorerPanelOpen
+                ? 'border-[#007acc] text-white'
+                : 'border-transparent text-[#858585] hover:text-[#cccccc]'
+            }`}
+          >
+            <Briefcase className="w-5 h-5" />
           </button>
 
           {/* Deep Search (Search) */}
@@ -494,13 +534,13 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       ) : (
       <aside
         aria-label="Explorer Tree"
-        className="w-[240px] flex-shrink-0 bg-[#252526] text-[#cccccc] border-r border-[#3c3c3c] flex flex-col h-full font-vscode-ui"
+        className="w-[240px] flex-shrink-0 bg-[#16181D] text-[#cccccc] flex flex-col h-full font-vscode-ui"
       >
-        {/* Uppercase EXPLORER Header */}
-        <div className="h-9 px-4 flex items-center justify-between border-b border-[#3c3c3c] flex-shrink-0">
+        {/* Uppercase Sidebar Header */}
+        <div className="h-9 px-4 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d]">
-              EXPLORER
+              {panelMode === 'groups' ? 'GROUPS' : panelMode === 'work' ? 'WORK' : 'EXPLORER'}
             </span>
             <span
               className={`w-1.5 h-1.5 rounded-full ${
@@ -517,46 +557,6 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             className="p-1 text-[#9d9d9d] hover:text-[#cccccc] hover:bg-[#3c3c3c] rounded-sm transition-colors cursor-pointer"
           >
             <PanelLeft className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {/* Custom Chat Folders Filter Strip */}
-        <div className="px-2 py-1.5 border-b border-[#3c3c3c] flex items-center gap-1 overflow-x-auto no-scrollbar bg-[#181818]/60">
-          {[
-            { id: 'channels', label: 'Channels' },
-            { id: 'dms', label: 'DMs' },
-            { id: 'groups', label: 'Groups' },
-            ...customFolders.map((cf) => ({ id: `custom:${cf}`, label: cf })),
-          ].map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setChatFolder(f.id)}
-              className={`px-2 py-0.5 rounded text-[10.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-                chatFolder === f.id
-                  ? 'bg-[#3c3c3c] text-[#007acc]'
-                  : 'text-[#858585] hover:text-[#cccccc]'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            title="Add Custom Folder"
-            onClick={() => {
-              const name = window.prompt('New folder name:');
-              if (name && name.trim()) {
-                const next = [...customFolders, name.trim().slice(0, 12)];
-                setCustomFolders(next);
-                try {
-                  localStorage.setItem('chitabit_custom_folders', JSON.stringify(next));
-                } catch {}
-              }
-            }}
-            className="p-0.5 rounded text-[#858585] hover:text-[#007acc] cursor-pointer flex-shrink-0"
-          >
-            <Plus className="w-3 h-3" />
           </button>
         </div>
 
@@ -618,124 +618,31 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
             {isWorkspaceOpen && (
               <div className="ml-3 border-l border-[#3c3c3c]">
-                {/* Section 1: CHANNELS (4) */}
-                {(chatFolder === 'all' || chatFolder === 'channels') && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setIsChannelsOpen((prev) => !prev)}
-                    className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40 cursor-pointer"
-                  >
-                    {isChannelsOpen ? (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    )}
-                    <span>CHANNELS ({displayChannels.length})</span>
-                  </button>
-
-                  {isChannelsOpen && (
-                    <div className="ml-3 border-l border-[#3c3c3c]">
-                      {displayChannels
-                        .filter((ch) => !archivedIds.has(`channel:${ch.id}`))
-                        .map((ch) => {
-                        const isSelected =
-                          !isSettingsOpen &&
-                          activeChat?.type === 'channel' &&
-                          activeChat.id === ch.id;
-                        const unread = unreadCounts[ch.id] || 0;
-                        const isTyping = Boolean(typingChannelIds?.has(ch.id));
-                        const isMuted = mutedIds.has(`channel:${ch.id}`);
-
-                        return (
-                          <button
-                            key={ch.id}
-                            onContextMenu={(e) => {
-                              e.preventDefault();
-                              setChatMenu({
-                                x: e.clientX,
-                                y: e.clientY,
-                                id: `channel:${ch.id}`,
-                                label: `#${ch.name}.chat`,
-                                chat: {
-                                  type: 'channel',
-                                  id: ch.id,
-                                  name: ch.name,
-                                  displayName: `#${ch.name}`,
-                                  description: ch.description || undefined,
-                                  fileIcon: 'ts',
-                                },
-                              });
-                            }}
-                            type="button"
-                            onClick={() =>
-                              onSelectChat({
-                                type: 'channel',
-                                id: ch.id,
-                                name: ch.name,
-                                displayName: `#${ch.name}`,
-                                description: ch.description || '',
-                                fileIcon:
-                                  ch.name === 'javascript'
-                                    ? 'js'
-                                    : ch.name === 'python'
-                                    ? 'py'
-                                    : ch.name === 'devops'
-                                    ? 'sh'
-                                    : 'ts',
-                              })
-                            }
-                            className={`w-full px-2.5 py-1 flex items-center justify-between text-[12.5px] font-vscode-code transition-colors cursor-pointer ${
-                              isSelected
-                                ? 'bg-[#3c3c3c] text-[#cccccc]'
-                                : 'text-[#9d9d9d] hover:bg-[#3c3c3c]/50 hover:text-[#cccccc]'
-                            }`}
-                          >
-                            <span className="flex items-center gap-1.5 truncate">
-                              <Hash
-                                className={`w-3.5 h-3.5 flex-shrink-0 ${
-                                  isSelected ? 'text-[#007acc]' : 'text-[#858585]'
-                                }`}
-                              />
-                              <span className="truncate">{ch.name}.chat</span>
-                            </span>
-
-                            <span className="flex items-center gap-1 flex-shrink-0">
-                              {isMuted && (
-                                <BellOff className="w-3 h-3 text-[#858585]" />
-                              )}
-                              {isTyping && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#89d185] animate-pulse" />
-                              )}
-                              {unread > 0 && (
-                                <span className="px-1.5 py-0.2 rounded-full bg-[#007acc] text-white text-[10px] font-bold">
-                                  {unread}
-                                </span>
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-                )}
-
-                {/* Section 2: DIRECT MESSAGES */}
-                {(chatFolder === 'all' || chatFolder === 'dms') && (
+                {/* Section 1: DIRECT MESSAGES (Default Explorer View) */}
+                {panelMode === 'explorer' && (
                 <div className="mt-1">
-                  <button
-                    type="button"
-                    onClick={() => setIsDmsOpen((prev) => !prev)}
-                    className="w-full px-2 py-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40 cursor-pointer"
-                  >
-                    {isDmsOpen ? (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    )}
-                    <span>DIRECT MESSAGES</span>
-                  </button>
+                  <div className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40">
+                    <button
+                      type="button"
+                      onClick={() => setIsDmsOpen((prev) => !prev)}
+                      className="flex items-center gap-1 cursor-pointer flex-1 text-left"
+                    >
+                      {isDmsOpen ? (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      )}
+                      <span>DIRECT MESSAGES</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onOpenAddFriend}
+                      title="Start New DM / Add Friend"
+                      className="p-0.5 hover:text-[#007acc] cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
 
                   {isDmsOpen && (
                     <div className="ml-3 border-l border-[#3c3c3c]">
@@ -848,8 +755,8 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                 </div>
                 )}
 
-                {/* Section 2b: GROUPS & BROADCAST CHANNELS */}
-                {(chatFolder === 'all' || chatFolder === 'groups') && (
+                {/* Section 2: GROUPS & BROADCAST CHANNELS (when Groups icon active) */}
+                {panelMode === 'groups' && (
                   <div className="mt-1">
                     <div className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40">
                       <button
@@ -950,7 +857,93 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                   </div>
                 )}
 
-                {/* Section 3: BOTS & AI */}
+                {/* Section 2b: WORK WORKSPACES & THREADS (when Work icon active) */}
+                {panelMode === 'work' && (
+                  <div className="mt-1">
+                    <div className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d] hover:bg-[#3c3c3c]/40">
+                      <span className="flex items-center gap-1">
+                        <ChevronDown className="w-3.5 h-3.5" />
+                        <span>WORK THREADS ({workThreads.length})</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateWork((prev) => !prev)}
+                        title="Create Work Thread"
+                        className="p-0.5 hover:text-[#007acc] cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    {showCreateWork && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!newWorkName.trim()) return;
+                          const item = {
+                            id: `work_${Date.now()}`,
+                            name: newWorkName.trim().toLowerCase().replace(/\s+/g, '-'),
+                          };
+                          const next = [item, ...workThreads];
+                          setWorkThreads(next);
+                          setNewWorkName('');
+                          setShowCreateWork(false);
+                          try {
+                            localStorage.setItem('chitabit_work_threads', JSON.stringify(next));
+                          } catch {}
+                        }}
+                        className="mx-2 my-1 p-2 bg-[#181818] space-y-1.5 rounded"
+                      >
+                        <input
+                          type="text"
+                          value={newWorkName}
+                          onChange={(e) => setNewWorkName(e.target.value)}
+                          placeholder="Work thread name..."
+                          className="w-full bg-[#252526] px-2 py-1 text-[11px] text-[#cccccc] outline-none rounded"
+                        />
+                        <button
+                          type="submit"
+                          className="w-full py-1 bg-[#007acc] text-white text-[11px] font-semibold cursor-pointer rounded"
+                        >
+                          Create
+                        </button>
+                      </form>
+                    )}
+
+                    <div className="ml-3 border-l border-[#3c3c3c]">
+                      {workThreads.map((wt) => {
+                        const isSelected = !isSettingsOpen && activeChat?.id === wt.id;
+                        return (
+                          <button
+                            key={wt.id}
+                            type="button"
+                            onClick={() =>
+                              onSelectChat({
+                                type: 'channel',
+                                id: wt.id,
+                                name: wt.name,
+                                displayName: wt.name,
+                                description: `Work thread • ${wt.name}`,
+                                fileIcon: 'ts',
+                              })
+                            }
+                            className={`w-full px-2.5 py-1 flex items-center gap-1.5 text-[12.5px] font-vscode-code cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#3c3c3c] text-[#cccccc]'
+                                : 'text-[#9d9d9d] hover:bg-[#3c3c3c]/50 hover:text-[#cccccc]'
+                            }`}
+                          >
+                            <Briefcase className="w-3.5 h-3.5 text-[#3794ff] flex-shrink-0" />
+                            <span className="truncate">{wt.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Section 3: BOTS & AI (Default Explorer View) */}
+                {panelMode === 'explorer' && (
                 <div className="mt-1">
                   <button
                     type="button"
@@ -998,6 +991,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* COLLAPSIBLE ARCHIVED FOLDER */}
                 {archivedIds.size > 0 && (

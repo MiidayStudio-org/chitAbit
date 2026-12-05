@@ -78,7 +78,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   return (
     <footer
       aria-label="VS Code Status Bar"
-      className="h-[22px] bg-[#181818] text-[#cccccc] border-t border-[#3c3c3c] flex items-center justify-between px-2 text-[11px] font-mono select-none z-30 flex-shrink-0 relative"
+      className="h-[22px] bg-[#111216] text-[#cccccc] flex items-center justify-between px-2 text-[11px] font-mono select-none z-30 flex-shrink-0 relative"
     >
       {/* Floating Notification Tray Popover */}
       {isTrayOpen && (

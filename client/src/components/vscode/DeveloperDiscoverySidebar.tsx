@@ -50,8 +50,8 @@ export const DeveloperDiscoverySidebar: React.FC<DeveloperDiscoverySidebarProps>
   }, [selectedCity]);
 
   return (
-    <aside className="w-[240px] flex-shrink-0 bg-[#252526] text-[#cccccc] border-r border-[#3c3c3c] flex flex-col h-full font-vscode-ui select-none">
-      <div className="h-9 px-4 flex items-center justify-between border-b border-[#3c3c3c]">
+    <aside className="w-[240px] flex-shrink-0 bg-[#16181D] text-[#cccccc] flex flex-col h-full font-vscode-ui select-none">
+      <div className="h-9 px-4 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <MapPin className="w-3.5 h-3.5 text-[#007acc]" />
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9d9d9d]">

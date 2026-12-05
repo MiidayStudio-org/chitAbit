@@ -1759,8 +1759,8 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* 2. CENTER CHAT STAGE (#1e1e1e) */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#1e1e1e] relative min-w-0">
+      {/* 2. CENTER CHAT STAGE (Theme-Reactive Editor Background) */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--vscode-editor-bg)] relative min-w-0">
         {/* Rate limit warning banner */}
         {rateLimitNotice && (
           <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-[#050507] font-semibold px-4 py-1.5 rounded-full shadow-xl flex items-center gap-2 text-xs animate-bounce">
@@ -1814,8 +1814,8 @@ export const App: React.FC = () => {
           </>
         ) : activeChat ? (
           <div className="flex-1 flex flex-col h-full overflow-hidden">
-            {/* Compact VS Code Editor Tab Bar (h-9 bg-[#252526] border-b border-[#3c3c3c]) */}
-            <div className="h-9 bg-[#252526] border-b border-[#3c3c3c] flex items-center justify-between px-2 gap-2 flex-shrink-0">
+            {/* Compact VS Code Editor Tab Bar (h-9 bg-[#16181D], borderless tabs) */}
+            <div className="h-9 bg-[#16181D] flex items-center justify-between px-2 gap-2 flex-shrink-0">
               <div className="flex items-center h-full overflow-x-auto no-scrollbar gap-0.5 min-w-0">
                 {(!isExplorerOpen || !isSidebarVisible) && (
                   <button
@@ -1846,10 +1846,10 @@ export const App: React.FC = () => {
                     <div
                       key={tab.id}
                       onClick={() => setActiveTabId(tab.id)}
-                      className={`group h-full flex items-center gap-2 px-3 text-[12px] font-vscode-code cursor-pointer border-r border-[#3c3c3c]/70 transition-colors flex-shrink-0 ${
+                      className={`group h-full flex items-center gap-2 px-3 text-[12px] font-vscode-code cursor-pointer transition-colors flex-shrink-0 ${
                         isActive
-                          ? 'bg-[#1e1e1e] text-[#cccccc] border-t-2 border-t-[#007acc]'
-                          : 'bg-[#252526] text-[#858585] hover:text-[#9d9d9d] hover:bg-[#1e1e1e]/50 border-t-2 border-t-transparent'
+                          ? 'bg-[var(--vscode-editor-bg)] text-white border-t-2 border-t-[var(--vscode-accent)]'
+                          : 'bg-transparent text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04] border-t-2 border-t-transparent'
                       }`}
                     >
                       <span className="truncate max-w-[140px]">{tabLabel}</span>
@@ -1992,8 +1992,8 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {/* 28px VS Code Breadcrumb Strip */}
-            <div className="h-7 px-4 bg-[#1e1e1e] border-b border-[#3c3c3c] flex items-center justify-between gap-3 text-[12px] font-vscode-ui flex-shrink-0 select-none">
+            {/* 28px VS Code Breadcrumb Strip (Theme-Reactive Editor Background) */}
+            <div className="h-7 px-4 bg-[var(--vscode-editor-bg)] flex items-center justify-between gap-3 text-[12px] font-vscode-ui flex-shrink-0 select-none">
               <div className="flex items-center gap-1 min-w-0 text-[#9d9d9d]">
                 <span className="hover:text-[#cccccc] cursor-default">chitAbit</span>
                 <ChevronRight className="w-3.5 h-3.5 text-[#858585] flex-shrink-0" />
@@ -2251,8 +2251,8 @@ export const App: React.FC = () => {
                       );
 
                       return (
-                        <div className="px-4 pb-4 pt-2 border-t border-[#3c3c3c] bg-[#1e1e1e]">
-                          <div className="max-w-3xl mx-auto rounded-lg bg-[#252526] border border-[#3c3c3c] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                        <div className="px-4 pb-4 pt-2 bg-[var(--vscode-editor-bg)]">
+                          <div className="max-w-3xl mx-auto rounded-xl bg-white/[0.04] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                             {incomingReq ? (
                               <>
                                 <div className="text-xs text-[#cccccc] font-vscode-ui">

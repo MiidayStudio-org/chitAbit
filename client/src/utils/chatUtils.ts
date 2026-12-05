@@ -90,34 +90,13 @@ export function formatConversationTime(timestamp: number): string {
   return date.toLocaleDateString([], { month: 'numeric', day: 'numeric', year: '2-digit' });
 }
 
-/**
- * Generates centered date pill divider labels (e.g. "Today", "Yesterday", "October 30, 2026").
- */
+// Generates centered VS Code comment-style date divider labels (e.g. "/* Dec 1 26 */").
 export function getDateDividerLabel(timestamp: number): string {
   const date = new Date(timestamp);
-  const now = new Date();
-
-  const isToday =
-    date.getDate() === now.getDate() &&
-    date.getMonth() === now.getMonth() &&
-    date.getFullYear() === now.getFullYear();
-
-  if (isToday) return 'Today';
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const isYesterday =
-    date.getDate() === yesterday.getDate() &&
-    date.getMonth() === yesterday.getMonth() &&
-    date.getFullYear() === yesterday.getFullYear();
-
-  if (isYesterday) return 'Yesterday';
-
-  return date.toLocaleDateString(undefined, {
-    month: 'long',
-    day: 'numeric',
-    year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
-  });
+  const mon = date.toLocaleDateString('en-US', { month: 'short' });
+  const day = date.getDate();
+  const yr = String(date.getFullYear()).slice(-2);
+  return `/* ${mon} ${day} ${yr} */`;
 }
 
 /**

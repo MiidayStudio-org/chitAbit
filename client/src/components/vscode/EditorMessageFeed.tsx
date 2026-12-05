@@ -368,23 +368,47 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
   const wallpaperStyle: React.CSSProperties =
     wallpaperMode === 'dots'
       ? {
-          backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px)',
-          backgroundSize: '20px 20px',
+          backgroundImage:
+            'repeating-linear-gradient(to right, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 32px), radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px)',
+          backgroundSize: '32px 100%, 24px 24px',
         }
       : wallpaperMode === 'grid'
       ? {
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
-          backgroundSize: '28px 28px',
+          backgroundSize: '32px 32px',
         }
-      : {};
+      : {
+          backgroundImage:
+            'repeating-linear-gradient(to right, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 32px)',
+          backgroundSize: '32px 100%',
+        };
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#1e1e1e] relative" style={wallpaperStyle}>
+    <div className="flex-1 flex overflow-hidden bg-[var(--vscode-editor-bg)] relative" style={wallpaperStyle}>
+      {/* Subtle VS Code Left Line-Number Gutter */}
+      <div
+        aria-hidden="true"
+        className="hidden sm:flex flex-col w-12 py-4 pr-3 text-right font-mono text-[11px] leading-6 text-white/[0.14] select-none pointer-events-none flex-shrink-0 overflow-hidden"
+      >
+        {Array.from({ length: 42 }, (_, i) => (
+          <div key={i}>{i + 1}</div>
+        ))}
+      </div>
+
+      {/* Subtle Centered Keybinding Watermark */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center opacity-[0.035] font-mono text-xs text-white gap-1.5"
+      >
+        <div className="text-sm font-semibold tracking-widest uppercase">chitAbit Editor</div>
+        <div>Ctrl+K Command Palette • Type / for code</div>
+      </div>
+
       <div
         ref={feedScrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 select-text text-[14px]"
+        className="relative z-10 flex-1 overflow-y-auto px-3 sm:px-6 py-4 select-text text-[14px]"
       >
         <div className="max-w-3xl mx-auto w-full flex flex-col">
         {hasMoreOlderMessages && (
@@ -490,7 +514,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
               {/* Date Divider */}
               {showDateDivider && (
                 <div className="flex justify-center my-4 select-none">
-                  <span className="text-[11px] font-medium text-[#8B919E] px-3 py-0.5 rounded-full bg-[#111318]/90 border border-white/[0.07] backdrop-blur-sm">
+                  <span className="text-[12px] font-vscode-code text-[#6A9955] tracking-wide">
                     {currLabel}
                   </span>
                 </div>
@@ -581,6 +605,8 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
                       boxShadow: `inset 12px 0 18px -12px ${accentColor}75`,
                     }}
                     className={`relative w-full px-3.5 py-2 border-l-[3px] text-[#cccccc] transition-all ${
+                      isMe ? 'bg-white/[0.04]' : 'bg-[#252526]/85'
+                    } ${
                       isHighlighted ? 'ring-1 ring-[#007acc]' : ''
                     } ${
                       pinnedMessageIds?.has(msg.id) || isBookmarked ? 'ring-1 ring-[#cca700]/60' : ''
@@ -1243,7 +1269,7 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
           )}
         </div>
       )}
-      {/* Floating Partial-Selection Quote Button */}
+        {/* Floating Partial-Selection Quote Button */}
       {selectionQuote && onPartialQuote && (
         <button
           type="button"
@@ -1259,6 +1285,29 @@ export const EditorMessageFeed: React.FC<EditorMessageFeedProps> = ({
           <span>Quote</span>
         </button>
       )}
+
+      {/* Subtle 48px VS Code Minimap Strip */}
+      <div
+        aria-hidden="true"
+        className="hidden xl:flex flex-col gap-1 w-12 py-4 px-2 bg-black/10 pointer-events-none select-none flex-shrink-0 overflow-hidden"
+      >
+        {messages.slice(-45).map((m) => {
+          const isMine = m.sender_id === currentUser?.id;
+          const isPoll = m.content.startsWith('__POLL__:');
+          return (
+            <div
+              key={`map-${m.id}`}
+              className={`h-1 rounded-xs ${
+                isPoll
+                  ? 'bg-[#cca700]/45 w-full'
+                  : isMine
+                  ? 'bg-[#3794ff]/40 ml-auto w-3/4'
+                  : 'bg-white/20 w-4/5'
+              }`}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 };
